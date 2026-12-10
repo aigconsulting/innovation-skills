@@ -1,0 +1,11 @@
+# Modello di output: scheda di maturità
+
+JSON validabile con `python3 scripts/validate_readiness.py <file>` (vedi `example-readiness.json`). Da affiancare in prosa:
+
+1. **Contesto**: tecnologia, ambiente d'uso, data, scala (nome, versione, fonte, stato).
+2. **Esito**: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`, con il motivo in una riga.
+3. **Valutazioni** per dimensione (`tecnologica`, `produttiva`, `commerciale`, `normativa`): ID `XX-nn`, livello (solo tecnologica) o `null` con motivo, livello dichiarato, descrittori soddisfatti, evidenze (riferimento, tipo, data, esaminata sì/no, descrittore citato), stato (sigle del [vocabolario comune](https://github.com/aigconsulting/skills-core/blob/main/status-vocabulary.md)).
+4. **Gap e prove necessarie**: campione, ambiente, metodo, criteri di accettazione proposti.
+5. **Decisioni pendenti**: scala da approvare, prove da commissionare.
+
+Regole di forma: livello solo con prova esaminata e scala dichiarata; un campo non fornito è `null`, mai un segnaposto; nessun campo di prontezza di mercato o conformità.
