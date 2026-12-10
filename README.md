@@ -1,11 +1,11 @@
 # Innovation Skills
 
-Skill per ideare, validare e gestire iniziative di innovazione.
+Innovazione di prodotto e processo, fattibilità e trasferimento tecnologico.
 
-## Struttura
+- [innovation-needs-assessor](innovation-needs-assessor/SKILL.md): Identifica esigenze e opportunità di innovazione
+- [innovation-concept-designer](innovation-concept-designer/SKILL.md): Progetta concetti di prodotto e processo innovativi
+- [innovation-technology-readiness](innovation-technology-readiness/SKILL.md): Valuta maturità tecnologica e industrializzabilità
+- [innovation-feasibility-planner](innovation-feasibility-planner/SKILL.md): Organizza analisi di fattibilità e prototipazione
+- [innovation-transfer-strategist](innovation-transfer-strategist/SKILL.md): Supporta trasferimento tecnologico e valorizzazione
 
-Ogni cartella contiene una skill autonoma con un file `SKILL.md` in formato Agent Skills, più eventuali script e asset di supporto.
-
-## Utilizzo
-
-Copiare la cartella della singola skill nella directory dei skill del proprio client, ad esempio `~/.claude/skills/`, `~/.config/opencode/skills/` o `.agents/skills/`.
+Consultare il [contratto metodologico](references/innovation-contract.md). Test strutturali: `python3 -m unittest discover -s tests -v`. Validazione agentica e integrazione applicativa separate.
