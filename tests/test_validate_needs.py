@@ -94,6 +94,43 @@ class ValidateNeeds(unittest.TestCase):
         a = sample(); need(a, "ESI-01")["baseline"]["value"] = 0
         self.assertEqual(validate(a), [])
 
+    def test_subject_null_only_when_blocked_and_empty(self):
+        a = sample(); a["context"]["subject"] = None
+        self.bad(a, "context.subject")
+        a["needs"] = []; a["outcome"] = "BLOCCATO_DA_DATI"; a["outcome_reason"] = "nessun dato"
+        self.assertEqual(validate(a), [])
+        a["outcome"] = "PARZIALE"
+        self.bad(a, "context.subject")
+        a = sample(); a["context"]["subject"] = "N/D"
+        self.bad(a, "context.subject")
+        a = sample(); a["context"]["subject"] = None; a["needs"] = []; a["outcome"] = "BLOCCATO_DA_DATI"
+        a["outcome_reason"] = "x"; a["context"]["subject"] = "TBD"
+        self.bad(a, "context.subject")
+
+    def test_reported_value_from_cited_unexamined_source(self):
+        a = sample(); n = need(a, "ESI-02")
+        n["baseline"].update(value=4, unit=None, source="Rapporto interno di ottobre (citato, non fornito)", date=None, reason=None)
+        n["evidence"].append({"ref": "Rapporto interno di ottobre (citato)", "kind": "documento", "date": None, "examined": False})
+        self.assertEqual(validate(a), [])
+        # zero non ammesso senza misura esaminata
+        n["baseline"]["value"] = 0
+        self.bad(a, "0 ammesso solo come misura")
+        n["baseline"]["value"] = 4
+        # source sempre richiesta
+        n["baseline"]["source"] = None
+        self.bad(a, "richiede source")
+        n["baseline"]["source"] = "Rapporto interno di ottobre"
+        # senza evidenza citata non esaminata: unit e date restano obbligatorie
+        n["evidence"].pop()
+        self.bad(a, "un valore richiede unit, source e date")
+        # con stato diverso da DICHIARATO resta rifiutato
+        n["evidence"].append({"ref": "Rapporto citato", "kind": "documento", "date": None, "examined": False})
+        n["status"] = "DA_CONFERMARE"
+        self.bad(a, "un valore richiede unit, source e date")
+        # mai VERIFICATO
+        n["status"] = "VERIFICATO"
+        self.bad(a, "VERIFICATO richiede una fonte esaminata e datata")
+
     def test_value_requires_unit_source_date(self):
         a = sample(); need(a, "ESI-01")["baseline"]["unit"] = None
         self.bad(a, "un valore richiede unit, source e date")

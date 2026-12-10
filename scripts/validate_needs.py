@@ -7,7 +7,8 @@ DICHIARATO richiede il riferimento alla fonte; VERIFICATO solo con fonte esamina
 CONFLITTO_FONTI per fonti discordanti; campi non forniti null (mai segnaposto né 0 non misurato);
 priorità e punteggi solo con criteri dichiarati e approvati; nessun "bisogno certo";
 alternativa "non intervenire" sempre presente; esito non COMPLETO con motivo;
-COMPLETO incompatibile con perimetro ignoto.
+COMPLETO incompatibile con perimetro ignoto; soggetto null solo con esito bloccato e needs vuoto;
+valore riferito da fonte citata ma non esaminata: DICHIARATO, unit e date possono essere null.
 """
 import json
 import re
@@ -74,8 +75,8 @@ def validate(doc):
     if not isinstance(ctx, dict):
         errors.append("context: mancante")
         ctx = {}
-    if not _text(ctx.get("subject")):
-        errors.append("context.subject: richiesto")
+    subject = ctx.get("subject")
+    subject_ok = _text(subject)
     scope = ctx.get("scope")
     if scope is not None and not _text(scope):
         errors.append("context.scope: testo oppure null se non fornito (non un segnaposto)")
@@ -102,6 +103,12 @@ def validate(doc):
         errors.append("outcome COMPLETO incompatibile con perimetro ignoto (context.scope null)")
 
     needs = doc.get("needs")
+    if not subject_ok:
+        blocked_empty = outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and isinstance(needs, list) and not needs
+        if subject is None and not blocked_empty:
+            errors.append("context.subject: richiesto; null ammesso solo con esito BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI e needs vuoto")
+        elif subject is not None:
+            errors.append("context.subject: testo oppure null se non fornito (non un segnaposto)")
     if not isinstance(needs, list):
         errors.append("needs: elenco richiesto")
         needs = []
@@ -180,8 +187,14 @@ def validate(doc):
             elif not _num(val):
                 errors.append(f"{tag}.baseline.value: numero oppure null se non fornito")
             else:
-                if not (_text(base.get("unit")) and _text(base.get("source")) and _iso(base.get("date"))):
-                    errors.append(f"{tag}.baseline: un valore richiede unit, source e date")
+                cited_only = status == "DICHIARATO" and not proofs and any(
+                    e["kind"] != "dichiarazione" and e.get("examined") is False for e in valid_ev)
+                if cited_only:
+                    # valore riferito dall'utente da una fonte citata ma non esaminata: unit e date possono essere null
+                    if not _text(base.get("source")):
+                        errors.append(f"{tag}.baseline: un valore riferito richiede source (la fonte citata)")
+                elif not (_text(base.get("unit")) and _text(base.get("source")) and _iso(base.get("date"))):
+                    errors.append(f"{tag}.baseline: un valore richiede unit, source e date (unit e date possono essere null solo con stato DICHIARATO e fonte citata non esaminata, examined false)")
                 if val == 0 and not proofs:
                     errors.append(f"{tag}.baseline.value: 0 ammesso solo come misura con fonte esaminata e datata; un dato mancante è null")
 
