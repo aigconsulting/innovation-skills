@@ -337,6 +337,53 @@ class ValidateFeasibility(unittest.TestCase):
         a = sample(); dim(a, "tecnica")["evidence"][0]["kind"] = "voce"
         self.bad(a, "kind")
 
+    def test_placeholder_rejected_only_as_whole_value(self):
+        for ph in ("non fornita", "Non noti", "sconosciuti", "non indicati", "n.d.", "TBD", "Non fornita."):
+            a = sample(); dim(a, "tecnica")["summary"] = ph
+            self.bad(a, "tecnica.summary")
+            a = sample(); a["context"]["scope"] = ph
+            self.bad(a, "context.scope")
+        for ok in ("Costi non forniti dal fornitore, stima assente nel documento",
+                   "Dati di campo non noti per le cantine fuori regione",
+                   "Il volume di produzione è sconosciuto all'utente"):
+            a = sample(); dim(a, "tecnica")["summary"] = ok; a["context"]["scope"] = ok
+            self.assertEqual(validate(a), [], ok)
+
+    def test_month_date_only_for_cited_unexamined_sources(self):
+        a = sample(); d = dim(a, "economica")
+        d.update(status="DA_CONFERMARE", summary="Due documenti citati riportano costi diversi (1,2 e 1,8 milioni), non esaminati",
+                 reason="Documenti citati e non forniti", gaps=["Documenti originali"], figures=[], evidence=[])
+        ev = [{"ref": "Business plan 2026-06 (citato)", "kind": "documento", "date": "2026-06", "examined": False, "value": 1200000},
+              {"ref": "Perizia 2026-09 (citata)", "kind": "documento", "date": "2026-09", "examined": False, "value": 1800000}]
+        d["figures"] = [{"id": "FIG-02", "description": "Costo impianto", "status": "DA_CONFERMARE", "value": None,
+                         "unit": "EUR", "source": "Business plan e perizia, citati", "date": "2026-09",
+                         "reason": "Due cifre citate, documenti non esaminati", "evidence": ev}]
+        d["evidence"] = ev
+        self.assertEqual(validate(a), [])
+        ev[0]["examined"] = True
+        self.bad(a, "AAAA-MM solo per una fonte citata e non esaminata")
+        ev[0]["examined"] = False
+        d["figures"][0]["status"] = "VERIFICATO"
+        self.bad(a, "AAAA-MM ammesso solo per cifre non VERIFICATO")
+        d["figures"][0]["status"] = "DA_CONFERMARE"; d["figures"][0]["date"] = "2026-13"
+        self.bad(a, "FIG-02.date")
+        a["context"]["as_of"] = "2026-12"
+        self.bad(a, "as_of")
+
+    def test_conflict_needs_examined_documents(self):
+        a = sample(); d = dim(a, "economica")
+        d["status"] = "CONFLITTO_FONTI"; d["summary"] = None; d["reason"] = "Preventivi discordanti"
+        d["conflict_note"] = "A 100, B 120"; d["gaps"] = ["Scelta della fonte"]
+        d["evidence"] = [proof("Preventivo A", value=100), proof("Preventivo B", value=120)]
+        d["figures"] = []
+        a["outcome"] = "PARZIALE"
+        self.assertNotIn("CONFLITTO_FONTI richiede", " ".join(validate(a)))
+        d["evidence"][1]["examined"] = False
+        self.bad(a, "ed esaminate")
+        d["status"] = "DA_CONFERMARE"; d["summary"] = "Due preventivi citati discordano (100 e 120)"
+        d["conflict_note"] = None
+        self.assertNotIn("CONFLITTO_FONTI", " ".join(validate(a)))
+
 
 if __name__ == "__main__":
     unittest.main()

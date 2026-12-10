@@ -6,8 +6,11 @@ Regole principali:
 - le quattro dimensioni sono sempre presenti, ciascuna una volta;
 - VERIFICATO solo con fonte esaminata (examined true) e datata (documento, misura o intervista);
   una dichiarazione in chat non è mai una prova; DICHIARATO richiede il riferimento (messaggio/data);
-- CONFLITTO_FONTI solo con almeno due fonti documentali distinte e valore null;
-- ciò che non è fornito è null con motivo, mai segnaposto testuali né 0 non misurato;
+- CONFLITTO_FONTI solo con almeno due fonti documentali distinte ed esaminate e valore null;
+- ciò che non è fornito è null con motivo, mai segnaposto testuali né 0 non misurato (un segnaposto
+  è rifiutato solo se è l'INTERO valore del campo; le frasi descrittive sono ammesse);
+- date delle fonti: AAAA-MM-GG; AAAA-MM solo per fonti citate e non esaminate (evidence examined false,
+  cifre non VERIFICATO);
 - rischi e ipotesi dell'analisi solo IPOTESI o DA_CONFERMARE; ogni ipotesi aperta ha almeno
   un'attività di verifica; le attività di verifica sono PROPOSTA (DECISIONE_APPROVATA con
   riferimento di approvazione) e non portano risultati inventati;
@@ -55,9 +58,13 @@ PLACEHOLDERS = {
     "non disponibile", "non noto", "sconosciuto", "ignoto", "unknown", "-", "--", "?", "??", "???",
     "xxx", "...",
 }
+# Segnaposto solo se è l'INTERO valore del campo: «non fornita» è rifiutato, «non fornita la data di
+# collaudo» (frase descrittiva) è ammesso.
 VAGUE_RE = re.compile(
-    r"non (?:indicat|fornit|specificat|not[oaie]\b|dichiarat|disponibil)|sconosciut|ignot|da definire|da stabilire|\bn\.?\s?/?d\.?\b|\btbd\b",
+    r"(?:non\s+(?:indicat|fornit|specificat|not|dichiarat|disponibil)[oaie]|sconosciut[oaie]|ignot[oaie]"
+    r"|da\s+definire|da\s+stabilire|n\.?\s?/?\s?d\.?|tbd|tbc)[\s.!;:]*",
     re.IGNORECASE)
+MONTH_RE = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")
 IDS = {"dim": re.compile(r"^DIM-\d{2,}$"), "fig": re.compile(r"^FIG-\d{2,}$"),
        "rsk": re.compile(r"^RSK-\d{2,}$"), "ipo": re.compile(r"^IPO-\d{2,}$"),
        "ver": re.compile(r"^VER-\d{2,}$")}
@@ -71,8 +78,18 @@ def _iso(v):
         return False
 
 
+def _month(v):
+    """Data parziale AAAA-MM: ammessa solo per fonti citate e non esaminate."""
+    return isinstance(v, str) and bool(MONTH_RE.match(v))
+
+
+def _is_vague(v):
+    return isinstance(v, str) and VAGUE_RE.fullmatch(v.strip()) is not None
+
+
 def _text(v):
-    return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS
+    return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS \
+        and not _is_vague(v)
 
 
 def _num(v):
@@ -96,8 +113,9 @@ def _evidence(tag, evidence, errors):
         if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in EVIDENCE_KINDS:
             errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(EVIDENCE_KINDS)}")
             continue
-        if e.get("date") is not None and not _iso(e.get("date")):
-            errors.append(f"{tag}.evidence: data ISO oppure null se non nota")
+        if e.get("date") is not None and not _iso(e.get("date")) \
+                and not (e.get("examined") is False and _month(e.get("date"))):
+            errors.append(f"{tag}.evidence: data ISO (AAAA-MM-GG) oppure null se non nota; AAAA-MM solo per una fonte citata e non esaminata (examined false)")
         if not isinstance(e.get("examined"), bool):
             errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
         if e.get("value") is not None and not _num(e.get("value")):
@@ -108,7 +126,8 @@ def _evidence(tag, evidence, errors):
 
 
 def _documentary(valid_ev):
-    return {e["ref"] for e in valid_ev if e["kind"] != "dichiarazione"}
+    """Fonti documentali distinte ed esaminate (una fonte solo citata non basta per un conflitto)."""
+    return {e["ref"] for e in valid_ev if e["kind"] != "dichiarazione" and e.get("examined") is True}
 
 
 def _common_status(tag, status, valid_ev, proofs, note, errors, allowed):
@@ -121,7 +140,7 @@ def _common_status(tag, status, valid_ev, proofs, note, errors, allowed):
         errors.append(f"{tag}: VERIFICATO richiede una fonte esaminata e datata (documento, misura o intervista con examined true e data); una dichiarazione in chat non basta")
     if status == "CONFLITTO_FONTI":
         if len(_documentary(valid_ev)) < 2:
-            errors.append(f"{tag}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte (una dichiarazione non conta)")
+            errors.append(f"{tag}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte ed esaminate (examined true; una dichiarazione o un documento solo citato non contano): se i documenti sono solo citati usare DA_CONFERMARE con le due cifre in evidence[].value (examined false) e valore null")
         if not _text(note):
             errors.append(f"{tag}.conflict_note: descrivere la discordanza tra le fonti")
 
@@ -136,8 +155,9 @@ def _figure(tag, f, errors):
         errors.append(f"{tag}.description: richiesta")
     _common_status(tag, status, valid_ev, proofs, f.get("conflict_note"), errors, ITEM_STATUSES)
     _null_or_text(tag, f, ("unit", "source", "reason"), errors)
-    if f.get("date") is not None and not _iso(f.get("date")):
-        errors.append(f"{tag}.date: data ISO oppure null")
+    if f.get("date") is not None and not _iso(f.get("date")) \
+            and not (status != "VERIFICATO" and _month(f.get("date"))):
+        errors.append(f"{tag}.date: data ISO oppure null (AAAA-MM ammesso solo per cifre non VERIFICATO riferite a una fonte citata)")
     val = f.get("value")
     if status == "CONFLITTO_FONTI" and val is not None:
         errors.append(f"{tag}.value: con CONFLITTO_FONTI il valore è null (non si sceglie né si fa la media); i valori stanno nelle evidenze")
@@ -210,8 +230,6 @@ def _dimension(dim, seen, ver_ids, errors, flags):
     valid_ev, proofs = _evidence(tag, dim.get("evidence", []), errors)
     _common_status(tag, status, valid_ev, proofs, dim.get("conflict_note"), errors, DIM_STATUSES)
     _null_or_text(tag, dim, ("summary", "reason"), errors)
-    if isinstance(dim.get("summary"), str) and VAGUE_RE.search(dim["summary"]):
-        errors.append(f"{tag}.summary: segnaposto testuale (\"non indicato\" e simili): usare null e il motivo in reason")
     if status in ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "IPOTESI") and not _text(dim.get("summary")):
         errors.append(f"{tag}.summary: sintesi richiesta con stato {status}")
     if status in ("MANCANTE", "NON_VERIFICABILE", "NON_APPLICABILE", "CONFLITTO_FONTI", "DA_CONFERMARE", "IPOTESI") \
@@ -296,9 +314,7 @@ def validate(doc):
     subject, scope = ctx.get("subject"), ctx.get("scope")
     for fld, v in (("subject", subject), ("scope", scope)):
         if v is not None and not _text(v):
-            errors.append(f"context.{fld}: testo oppure null se non fornito (non un segnaposto)")
-        elif _text(v) and VAGUE_RE.search(v):
-            errors.append(f"context.{fld}: segnaposto testuale (\"non indicato\" e simili): usare null e scrivere in scope ciò che è noto")
+            errors.append(f"context.{fld}: testo oppure null se non fornito; rifiutato se l'intero valore è un segnaposto (\"non indicato\", \"non fornita\", \"non noti\", \"sconosciuti\", \"n.d.\", \"TBD\"): una frase descrittiva è ammessa")
     if not _iso(ctx.get("as_of")):
         errors.append("context.as_of: data ISO richiesta")
     for fld in ("objectives",):
