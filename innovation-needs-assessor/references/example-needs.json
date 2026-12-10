@@ -3,7 +3,9 @@
     "subject": "Linea di confezionamento conserve (dato sintetico)",
     "scope": "Controllo qualità visivo a fine linea 2, stabilimento demo",
     "as_of": "2026-03-01",
-    "objectives": ["Ridurre i difetti non rilevati (obiettivo dichiarato dall'utente)"],
+    "objectives": [
+      "Ridurre i difetti non rilevati (obiettivo dichiarato dall'utente)"
+    ],
     "criteria": [
       {
         "id": "CR-01",
@@ -44,9 +46,13 @@
           "examined": true
         }
       ],
-      "criteria_refs": ["CR-01"],
+      "criteria_refs": [
+        "CR-01"
+      ],
       "priority": "alta",
-      "gaps": ["Campione di più mesi per verificare la stabilità della baseline"]
+      "gaps": [
+        "Campione di più mesi per verificare la stabilità della baseline"
+      ]
     },
     {
       "id": "ESI-02",
@@ -70,7 +76,9 @@
           "examined": true
         }
       ],
-      "gaps": ["Conteggio dei falsi scarti su un campione rappresentativo"]
+      "gaps": [
+        "Conteggio dei falsi scarti su un campione rappresentativo"
+      ]
     },
     {
       "id": "ESI-03",
@@ -87,15 +95,48 @@
         "reason": "Non dichiarata dall'utente: serve conferma"
       },
       "evidence": [],
-      "gaps": ["Conferma dell'utente che l'esigenza esiste"]
+      "gaps": [
+        "Conferma dell'utente che l'esigenza esiste"
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "id": "OSS-01",
+      "description": "Fermi macchina sulla linea 2",
+      "status": "DICHIARATO",
+      "value": 40,
+      "unit": "ore/mese",
+      "source": "Fonte citata dall'utente il 2026-02-20, non fornita (dato sintetico)",
+      "date": null,
+      "reason": null,
+      "evidence": [
+        {
+          "ref": "Fonte citata dall'utente il 2026-02-20 (dato sintetico)",
+          "kind": "documento",
+          "date": null,
+          "examined": false
+        }
+      ]
     }
   ],
   "alternatives": [
-    {"id": "ALT-01", "kind": "non_intervenire", "description": "Mantenere il controllo visivo manuale attuale", "status": "PROPOSTA"},
-    {"id": "ALT-02", "kind": "soluzione", "description": "Visione artificiale sulla linea 2", "status": "IPOTESI"}
+    {
+      "id": "ALT-01",
+      "kind": "non_intervenire",
+      "description": "Mantenere il controllo visivo manuale attuale",
+      "status": "PROPOSTA"
+    },
+    {
+      "id": "ALT-02",
+      "kind": "soluzione",
+      "description": "Visione artificiale sulla linea 2",
+      "status": "IPOTESI"
+    }
   ],
   "pending_decisions": [
     "Conferma o esclusione dell'esigenza ESI-03",
-    "Approvazione di ulteriori criteri di confronto"
+    "Approvazione di ulteriori criteri di confronto",
+    "Indicare a quale esigenza si riferisce il dato OSS-01 sui fermi macchina"
   ]
 }

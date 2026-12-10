@@ -95,17 +95,110 @@ class ValidateNeeds(unittest.TestCase):
         self.assertEqual(validate(a), [])
 
     def test_subject_null_only_when_blocked_and_empty(self):
-        a = sample(); a["context"]["subject"] = None
+        a = sample(); a["context"]["subject"] = None; a["context"]["scope"] = None
         self.bad(a, "context.subject")
         a["needs"] = []; a["outcome"] = "BLOCCATO_DA_DATI"; a["outcome_reason"] = "nessun dato"
         self.assertEqual(validate(a), [])
-        a["outcome"] = "PARZIALE"
-        self.bad(a, "context.subject")
         a = sample(); a["context"]["subject"] = "N/D"
         self.bad(a, "context.subject")
         a = sample(); a["context"]["subject"] = None; a["needs"] = []; a["outcome"] = "BLOCCATO_DA_DATI"
         a["outcome_reason"] = "x"; a["context"]["subject"] = "TBD"
         self.bad(a, "context.subject")
+
+    def test_subject_null_with_needs_only_with_known_scope_and_not_completo(self):
+        # soggetto non fornito ma perimetro noto: ammesso con esigenze registrate, esito non COMPLETO
+        a = sample(); a["context"]["subject"] = None
+        self.assertEqual(validate(a), [])
+        # ancora rifiutato: perimetro ignoto, COMPLETO, esigenze presenti senza perimetro
+        b = copy.deepcopy(a); b["context"]["scope"] = None
+        self.bad(b, "context.subject")
+        c = copy.deepcopy(a); c["outcome"] = "COMPLETO"
+        self.bad(c, "soggetto ignoto")
+
+    def test_textual_placeholders_in_subject_and_scope_rejected(self):
+        for text in ("Linea A (organizzazione non indicata)", "Azienda non fornita", "sconosciuto", "n.d."):
+            a = sample(); a["context"]["subject"] = text
+            self.bad(a, "context.subject")
+            a = sample(); a["context"]["scope"] = text
+            self.bad(a, "context.scope")
+        # un descrittore generico dato dall'utente è ammesso
+        a = sample(); a["context"]["subject"] = "Conserviera"; a["context"]["scope"] = "Linea A"
+        self.assertEqual(validate(a), [])
+
+    def test_empty_criteria_and_objectives_allowed(self):
+        a = sample(); a["context"]["criteria"] = []; a["context"]["objectives"] = []
+        for n in a["needs"]:
+            n.pop("criteria_refs", None); n.pop("priority", None)
+        self.assertEqual(validate(a), [])
+        # con criteri vuoti una priorità resta rifiutata
+        a2 = sample(); a2["context"]["criteria"] = []
+        self.bad(a2, "senza criteria_refs")
+
+    def test_baseline_status_verificato_with_need_declared(self):
+        a = sample(); n = need(a, "ESI-01"); n["status"] = "DICHIARATO"; n["baseline"]["status"] = "VERIFICATO"
+        self.assertEqual(validate(a), [])
+        n["evidence"] = [e for e in n["evidence"] if e["kind"] == "dichiarazione"]
+        self.bad(a, "baseline.status: VERIFICATO richiede")
+        a = sample(); need(a, "ESI-02")["baseline"]["status"] = "VERIFICATO"
+        self.bad(a, "baseline.status: VERIFICATO richiede")
+        a = sample(); need(a, "ESI-01")["baseline"]["status"] = "CERTO"
+        self.bad(a, "baseline.status")
+
+    # --- observations: dati senza esigenza e conflitti strutturati ---
+    def blocked(self, outcome, obs):
+        a = sample(); a["needs"] = []; a["outcome"] = outcome; a["outcome_reason"] = "nessuna esigenza dichiarata"
+        a["context"].update(subject=None, scope=None, criteria=[]); a["observations"] = obs
+        return a
+
+    def declared_obs(self):
+        return {"id": "OSS-01", "description": "Fermi macchina", "status": "DICHIARATO", "value": 40,
+                "unit": "ore/mese", "source": "Fonte citata dall'utente, non fornita", "date": None, "reason": None,
+                "evidence": [{"ref": "Fonte citata dall'utente", "kind": "documento", "date": None, "examined": False}]}
+
+    def conflict_obs(self):
+        return {"id": "OSS-02", "description": "Scarti", "status": "CONFLITTO_FONTI", "value": None,
+                "unit": "%", "source": None, "date": None, "reason": "Fonti discordanti",
+                "conflict_note": "5% contro 8%",
+                "evidence": [{"ref": "Rapporto giugno", "kind": "documento", "date": "2026-06-01", "examined": True, "value": 5},
+                             {"ref": "Rapporto settembre", "kind": "documento", "date": "2026-09-01", "examined": True, "value": 8}]}
+
+    def test_observation_declared_without_need_is_blocked_da_dati(self):
+        a = self.blocked("BLOCCATO_DA_DATI", [self.declared_obs()])
+        self.assertEqual(validate(a), [])
+        a["outcome"] = "BLOCCATO_DA_FONTI"
+        self.bad(a, "BLOCCATO_DA_DATI")
+        a["outcome"] = "BLOCCATO_DA_DATI"
+        a["observations"][0]["status"] = "VERIFICATO"
+        self.bad(a, "VERIFICATO richiede una fonte esaminata e datata")
+        a["observations"][0]["status"] = "DICHIARATO"; a["observations"][0]["evidence"] = []
+        self.bad(a, "DICHIARATO richiede il riferimento")
+        a["observations"][0]["evidence"] = self.declared_obs()["evidence"]; a["observations"][0]["value"] = 0
+        self.bad(a, "0 ammesso solo come misura")
+        a["observations"][0]["value"] = "n/d"
+        self.bad(a, "numero oppure null")
+
+    def test_observation_conflict_without_need_is_blocked_da_fonti(self):
+        a = self.blocked("BLOCCATO_DA_FONTI", [self.conflict_obs()])
+        self.assertEqual(validate(a), [])
+        a["outcome"] = "BLOCCATO_DA_DATI"
+        self.bad(a, "BLOCCATO_DA_FONTI")
+        a["outcome"] = "BLOCCATO_DA_FONTI"
+        a["observations"][0]["value"] = 6.5   # media: vietata
+        self.bad(a, "il valore è null")
+        a["observations"][0]["value"] = None; a["observations"][0]["evidence"].pop()
+        self.bad(a, "almeno due evidenze")
+        a["observations"][0]["evidence"] = self.conflict_obs()["evidence"]; a["observations"][0]["conflict_note"] = None
+        self.bad(a, "conflict_note")
+
+    def test_observations_with_needs_and_id_checks(self):
+        a = sample(); a["observations"] = [self.declared_obs(), self.conflict_obs()]
+        self.assertEqual(validate(a), [])
+        a["observations"][1]["id"] = "OSS-01"
+        self.bad(a, "id duplicato")
+        a["observations"][1]["id"] = "X"
+        self.bad(a, "formato OSS-nn")
+        a = sample(); a["observations"] = "x"
+        self.bad(a, "observations: elenco")
 
     def test_reported_value_from_cited_unexamined_source(self):
         a = sample(); n = need(a, "ESI-02")
