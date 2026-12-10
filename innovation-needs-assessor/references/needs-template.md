@@ -1,6 +1,6 @@
 # Modello di output: scheda delle esigenze
 
-JSON validabile con `python3 scripts/validate_needs.py <file>` (vedi `example-needs.json`). Da affiancare in prosa:
+JSON validabile, dalla radice del repository, con `python3 scripts/validate_needs.py <file>` (vedi `example-needs.json`). Da affiancare in prosa:
 
 1. **Contesto**: soggetto, perimetro (o `null`), data, obiettivi, criteri approvati dall'utente (ID, testo, fonte).
 2. **Esito**: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`, con il motivo in una riga (`outcome_reason`, obbligatorio se non `COMPLETO`).
