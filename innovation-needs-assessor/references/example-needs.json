@@ -1,0 +1,101 @@
+{
+  "context": {
+    "subject": "Linea di confezionamento conserve (dato sintetico)",
+    "scope": "Controllo qualità visivo a fine linea 2, stabilimento demo",
+    "as_of": "2026-03-01",
+    "objectives": ["Ridurre i difetti non rilevati (obiettivo dichiarato dall'utente)"],
+    "criteria": [
+      {
+        "id": "CR-01",
+        "text": "Impatto sui difetti non rilevati",
+        "source": "Indicazione dell'utente del 2026-02-20 (dato sintetico)",
+        "approved": true
+      }
+    ]
+  },
+  "outcome": "PARZIALE",
+  "outcome_reason": "Baseline della seconda esigenza non fornita; la terza è solo un'ipotesi in attesa di conferma",
+  "needs": [
+    {
+      "id": "ESI-01",
+      "kind": "esigenza",
+      "statement": "Ridurre i difetti non rilevati nel controllo visivo manuale",
+      "origin": "dichiarata_dall_utente",
+      "status": "VERIFICATO",
+      "baseline": {
+        "description": "Difetti non rilevati su campione mensile",
+        "value": 3.2,
+        "unit": "% sul campione",
+        "source": "Rapporto qualità febbraio 2026 (dato sintetico)",
+        "date": "2026-02-28",
+        "reason": null
+      },
+      "evidence": [
+        {
+          "ref": "Rapporto qualità febbraio 2026 (dato sintetico)",
+          "kind": "misura",
+          "date": "2026-02-28",
+          "examined": true
+        },
+        {
+          "ref": "Richiesta dell'utente del 2026-02-20 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-02-20",
+          "examined": true
+        }
+      ],
+      "criteria_refs": ["CR-01"],
+      "priority": "alta",
+      "gaps": ["Campione di più mesi per verificare la stabilità della baseline"]
+    },
+    {
+      "id": "ESI-02",
+      "kind": "esigenza",
+      "statement": "Ridurre i falsi scarti",
+      "origin": "dichiarata_dall_utente",
+      "status": "DICHIARATO",
+      "baseline": {
+        "description": "Falsi scarti attuali",
+        "value": null,
+        "unit": null,
+        "source": null,
+        "date": null,
+        "reason": "Dato non fornito dall'utente"
+      },
+      "evidence": [
+        {
+          "ref": "Richiesta dell'utente del 2026-02-20 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-02-20",
+          "examined": true
+        }
+      ],
+      "gaps": ["Conteggio dei falsi scarti su un campione rappresentativo"]
+    },
+    {
+      "id": "ESI-03",
+      "kind": "opportunita",
+      "statement": "Possibile esigenza di tracciabilità dei lotti scartati",
+      "origin": "ipotesi_analisi",
+      "status": "IPOTESI",
+      "baseline": {
+        "description": null,
+        "value": null,
+        "unit": null,
+        "source": null,
+        "date": null,
+        "reason": "Non dichiarata dall'utente: serve conferma"
+      },
+      "evidence": [],
+      "gaps": ["Conferma dell'utente che l'esigenza esiste"]
+    }
+  ],
+  "alternatives": [
+    {"id": "ALT-01", "kind": "non_intervenire", "description": "Mantenere il controllo visivo manuale attuale", "status": "PROPOSTA"},
+    {"id": "ALT-02", "kind": "soluzione", "description": "Visione artificiale sulla linea 2", "status": "IPOTESI"}
+  ],
+  "pending_decisions": [
+    "Conferma o esclusione dell'esigenza ESI-03",
+    "Approvazione di ulteriori criteri di confronto"
+  ]
+}

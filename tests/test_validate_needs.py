@@ -1,0 +1,136 @@
+import copy
+import json
+import pathlib
+import unittest
+
+from scripts.validate_needs import validate, STATUSES
+
+EXAMPLE = pathlib.Path(__file__).resolve().parents[1] / "innovation-needs-assessor" / "references" / "example-needs.json"
+
+
+def sample():
+    return copy.deepcopy(json.loads(EXAMPLE.read_text(encoding="utf-8")))
+
+
+def need(doc, iid):
+    return next(i for i in doc["needs"] if i["id"] == iid)
+
+
+class ValidateNeeds(unittest.TestCase):
+    def bad(self, doc, fragment):
+        errs = validate(doc)
+        self.assertTrue(any(fragment in e for e in errs), f"{fragment!r} non trovato in {errs}")
+
+    def test_example_passes(self):
+        self.assertEqual(validate(sample()), [])
+
+    def test_status_outside_vocabulary_lists_allowed(self):
+        a = sample(); need(a, "ESI-02")["status"] = "STATO_INESISTENTE"
+        errs = validate(a)
+        msg = next(e for e in errs if "ESI-02.status" in e)
+        for s in STATUSES:
+            self.assertIn(s, msg)
+
+    def test_outcome_reason_required(self):
+        a = sample(); a.pop("outcome_reason")
+        self.bad(a, "outcome_reason")
+
+    def test_completo_incompatible_with_unknown_scope(self):
+        a = sample(); a["outcome"] = "COMPLETO"; a["context"]["scope"] = None
+        self.bad(a, "perimetro ignoto")
+
+    def test_scope_placeholder_rejected(self):
+        a = sample(); a["context"]["scope"] = "N/D"
+        self.bad(a, "context.scope")
+        a = sample(); a["context"]["scope"] = None
+        self.assertEqual(validate(a), [])
+
+    def test_undeclared_need_cannot_be_deduced(self):
+        a = sample(); need(a, "ESI-03")["status"] = "DICHIARATO"
+        self.bad(a, "non si deduce")
+        need(a, "ESI-03")["status"] = "VERIFICATO"
+        self.bad(a, "non si deduce")
+
+    def test_user_declared_needs_trace_the_declaration(self):
+        a = sample(); need(a, "ESI-02")["evidence"] = []
+        self.bad(a, "senza il riferimento alla dichiarazione")
+
+    def test_dichiarato_needs_source_reference(self):
+        a = sample(); n = need(a, "ESI-02"); n["origin"] = "ipotesi_analisi"; n["evidence"] = []
+        n["status"] = "IPOTESI"; self.assertEqual(validate(a), [])
+        n["status"] = "DICHIARATO"
+        self.bad(a, "DICHIARATO richiede il riferimento alla fonte")
+
+    def test_verificato_needs_examined_dated_source(self):
+        a = sample(); need(a, "ESI-01")["evidence"][0]["examined"] = False
+        self.bad(a, "VERIFICATO richiede una fonte esaminata e datata")
+        a = sample(); need(a, "ESI-01")["evidence"][0]["date"] = None
+        self.bad(a, "VERIFICATO richiede una fonte esaminata e datata")
+
+    def test_declaration_alone_does_not_verify(self):
+        a = sample(); need(a, "ESI-01")["evidence"] = [e for e in need(a, "ESI-01")["evidence"] if e["kind"] == "dichiarazione"]
+        self.bad(a, "VERIFICATO richiede una fonte esaminata e datata")
+
+    def test_conflitto_fonti(self):
+        a = sample(); n = need(a, "ESI-01"); n["status"] = "CONFLITTO_FONTI"; n["gaps"] = ["risolvere"]
+        self.bad(a, "conflict_note")
+        n["conflict_note"] = "due rapporti con baseline diverse"
+        self.assertEqual(validate(a), [])
+        n["evidence"] = n["evidence"][:1]
+        self.bad(a, "almeno due evidenze")
+
+    def test_baseline_null_needs_reason_and_no_placeholder(self):
+        a = sample(); need(a, "ESI-02")["baseline"]["reason"] = None
+        self.bad(a, "motivo richiesto quando il valore è null")
+        a = sample(); need(a, "ESI-02")["baseline"]["value"] = "n/d"
+        self.bad(a, "numero oppure null")
+        a = sample(); need(a, "ESI-02")["baseline"]["unit"] = "TBD"
+        self.bad(a, "non un segnaposto")
+
+    def test_zero_only_as_examined_measure(self):
+        a = sample(); b = need(a, "ESI-02")["baseline"]
+        b.update(value=0, unit="%", source="stima", date="2026-02-01", reason=None)
+        self.bad(a, "0 ammesso solo come misura")
+        a = sample(); need(a, "ESI-01")["baseline"]["value"] = 0
+        self.assertEqual(validate(a), [])
+
+    def test_value_requires_unit_source_date(self):
+        a = sample(); need(a, "ESI-01")["baseline"]["unit"] = None
+        self.bad(a, "un valore richiede unit, source e date")
+
+    def test_priority_needs_approved_criteria(self):
+        a = sample(); need(a, "ESI-01")["criteria_refs"] = []
+        self.bad(a, "senza criteria_refs")
+        a = sample(); a["context"]["criteria"][0]["approved"] = False
+        self.bad(a, "senza criteria_refs")
+        a = sample(); need(a, "ESI-02")["score"] = 8
+        self.bad(a, "senza criteria_refs")
+
+    def test_no_certain_need(self):
+        for key in ("bisogno_certo", "certain_need"):
+            a = sample(); need(a, "ESI-01")[key] = True
+            self.bad(a, "campo non ammesso")
+
+    def test_gaps_required_when_not_verified(self):
+        a = sample(); need(a, "ESI-02")["gaps"] = []
+        self.bad(a, "lacune richieste")
+
+    def test_non_intervenire_required(self):
+        a = sample(); a["alternatives"] = [x for x in a["alternatives"] if x["kind"] != "non_intervenire"]
+        self.bad(a, "non_intervenire")
+
+    def test_empty_needs_only_when_blocked(self):
+        a = sample(); a["needs"] = []
+        self.bad(a, "elenco non vuoto richiesto")
+        a["outcome"] = "BLOCCATO_DA_DATI"; a["outcome_reason"] = "nessuna esigenza dichiarata"; a["context"]["scope"] = None
+        self.assertEqual(validate(a), [])
+
+    def test_duplicate_and_bad_id(self):
+        a = sample(); need(a, "ESI-02")["id"] = "ESI-01"
+        self.bad(a, "id duplicato")
+        a = sample(); need(a, "ESI-02")["id"] = "X1"
+        self.bad(a, "formato ESI-nn")
+
+
+if __name__ == "__main__":
+    unittest.main()
