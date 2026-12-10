@@ -7,7 +7,7 @@
       "name": "Scala TRL di lavoro dell'organizzazione demo",
       "version": "2.0",
       "source": "Documento interno demo DOC-TRL-2 (dato sintetico)",
-      "status": "DICHIARATO"
+      "status": "VERIFICATO"
     }
   },
   "outcome": "PARZIALE",
@@ -28,11 +28,54 @@
       ],
       "evidence": [
         {
+          "ref": "Relazione sui principi base (dato sintetico)",
+          "kind": "prova",
+          "date": "2025-03-10",
+          "examined": true,
+          "descriptor": "Principi di funzionamento osservati e documentati",
+          "levels": [
+            1
+          ]
+        },
+        {
+          "ref": "Formulazione del concetto (dato sintetico)",
+          "kind": "prova",
+          "date": "2025-05-20",
+          "examined": true,
+          "descriptor": "Concetto tecnologico formulato",
+          "levels": [
+            2
+          ]
+        },
+        {
+          "ref": "Proof of concept di laboratorio (dato sintetico)",
+          "kind": "prova",
+          "date": "2025-08-15",
+          "examined": true,
+          "descriptor": "Prova di concetto sperimentale",
+          "levels": [
+            3
+          ]
+        },
+        {
+          "ref": "Validazione di componenti in laboratorio (dato sintetico)",
+          "kind": "prova",
+          "date": "2025-11-05",
+          "examined": true,
+          "descriptor": "Componenti validati in laboratorio",
+          "levels": [
+            4
+          ]
+        },
+        {
           "ref": "Rapporto di prova banco n. 7 (dato sintetico)",
           "kind": "prova",
           "date": "2026-02-10",
           "examined": true,
-          "descriptor": "Validazione in ambiente rilevante: 2.000 campioni rappresentativi, falsi scarti e difetti non rilevati misurati"
+          "descriptor": "Validazione in ambiente rilevante: 2.000 campioni rappresentativi, falsi scarti e difetti non rilevati misurati",
+          "levels": [
+            5
+          ]
         },
         {
           "ref": "Dichiarazione del fornitore (dato sintetico)",

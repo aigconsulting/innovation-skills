@@ -59,9 +59,14 @@ def validate(doc):
     if not isinstance(ctx, dict):
         errors.append("context: mancante")
         ctx = {}
-    for f in ("technology", "environment_of_use"):
-        if not _text(ctx.get(f)):
-            errors.append(f"context.{f}: richiesto")
+    if not _text(ctx.get("technology")):
+        errors.append("context.technology: richiesto")
+    env = ctx.get("environment_of_use")
+    if env is not None and not _text(env):
+        errors.append("context.environment_of_use: testo oppure null se non fornito (non un segnaposto)")
+    elif env is None and any(isinstance(i, dict) and i.get("trl") is not None
+                             for i in (doc.get("assessments") or [])):
+        errors.append("context.environment_of_use: richiesto se è assegnato un livello")
     if not _iso(ctx.get("as_of")):
         errors.append("context.as_of: data ISO richiesta")
     scale = ctx.get("scale")
@@ -121,6 +126,10 @@ def validate(doc):
                 errors.append(f"{tag}.evidence: data ISO oppure null se non nota")
             if not isinstance(e.get("examined"), bool):
                 errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
+            lv = e.get("levels")
+            if lv is not None and (not isinstance(lv, list) or not all(
+                    isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= 9 for x in lv)):
+                errors.append(f"{tag}.evidence.levels: elenco di interi 1-9 oppure assente")
             if e.get("kind") == "prova" and e.get("examined") is True and _text(e.get("descriptor")):
                 proofs.append(e)
 
@@ -137,6 +146,15 @@ def validate(doc):
                 met = it.get("descriptors_met")
                 if not isinstance(met, list) or not set(range(1, trl + 1)) <= set(x for x in met if isinstance(x, int) and not isinstance(x, bool)):
                     errors.append(f"{tag}.descriptors_met: devono risultare soddisfatti tutti i livelli da 1 a {trl}")
+                covered = set()
+                for e in proofs:
+                    if isinstance(e.get("levels"), list):
+                        covered |= {x for x in e["levels"] if isinstance(x, int) and not isinstance(x, bool)}
+                missing = sorted(set(range(1, trl + 1)) - covered)
+                if missing:
+                    errors.append(f"{tag}.evidence: nessuna prova esaminata (con descriptor e levels) per i livelli {missing}: i livelli inferiori non si presumono")
+                if status == "VERIFICATO" and not (isinstance(scale, dict) and scale.get("status") == "VERIFICATO"):
+                    errors.append(f"{tag}: VERIFICATO richiede la scala con stato VERIFICATO (testo dei descrittori esaminato); altrimenti DA_CONFERMARE")
                 if status == "VERIFICATO" and any(e.get("date") is None for e in proofs):
                     errors.append(f"{tag}: VERIFICATO richiede la data della prova")
                 if status not in ("VERIFICATO", "DA_CONFERMARE", "DICHIARATO", "IPOTESI"):
