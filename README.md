@@ -1,0 +1,11 @@
+# Innovation Skills
+
+Skill per ideare, validare e gestire iniziative di innovazione.
+
+## Struttura
+
+Ogni cartella contiene una skill autonoma con un file `SKILL.md` in formato Agent Skills, piu eventuali script e asset di supporto.
+
+## Utilizzo
+
+Copiare la cartella della singola skill nella directory dei skill del proprio client, ad esempio `~/.claude/skills/`, `~/.config/opencode/skills/` o `.agents/skills/`.
