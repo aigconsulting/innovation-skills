@@ -17,4 +17,4 @@ Dati sintetici. Messaggi utente inventati.
 
 | Riga | Valore |
 |---|---|
-| Stato | non ancora eseguiti con un agente isolato |
+| Stato | primi 8 scenari nuovi eseguiti una volta con agente isolato, vedi [eval-results.md](eval-results.md); i 10 casi di questa tabella restano non eseguiti |
