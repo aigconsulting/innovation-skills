@@ -4,7 +4,7 @@ Skill per ideare, validare e gestire iniziative di innovazione.
 
 ## Struttura
 
-Ogni cartella contiene una skill autonoma con un file `SKILL.md` in formato Agent Skills, piu eventuali script e asset di supporto.
+Ogni cartella contiene una skill autonoma con un file `SKILL.md` in formato Agent Skills, più eventuali script e asset di supporto.
 
 ## Utilizzo
 
