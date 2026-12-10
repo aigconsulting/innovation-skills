@@ -25,11 +25,14 @@ class ValidateReadiness(unittest.TestCase):
         self.assertEqual(validate(sample()), [])
 
     def test_level_needs_examined_proof_with_descriptor(self):
-        a = sample(); item(a, "TRL-01")["evidence"][0]["examined"] = False
+        a = sample()
+        for e in item(a, "TRL-01")["evidence"]:
+            e["examined"] = False
         self.bad(a, "senza una prova esaminata")
 
     def test_declaration_alone_is_not_proof(self):
-        a = sample(); item(a, "TRL-01")["evidence"] = [item(a, "TRL-01")["evidence"][1]]
+        a = sample(); i = item(a, "TRL-01")
+        i["evidence"] = [e for e in i["evidence"] if e["kind"] == "dichiarazione"]
         self.bad(a, "senza una prova esaminata")
 
     def test_scale_must_be_declared(self):
@@ -45,6 +48,35 @@ class ValidateReadiness(unittest.TestCase):
     def test_lower_levels_must_be_met(self):
         a = sample(); item(a, "TRL-01")["descriptors_met"] = [1, 2, 3, 5]
         self.bad(a, "tutti i livelli da 1 a 5")
+
+    def test_lower_levels_not_presumed(self):
+        a = sample(); i = item(a, "TRL-01")
+        i["evidence"] = [e for e in i["evidence"] if e.get("levels") != [2]]
+        self.bad(a, "i livelli inferiori non si presumono")
+
+    def test_verificato_needs_verified_scale(self):
+        a = sample(); a["context"]["scale"]["status"] = "DICHIARATO"
+        self.bad(a, "scala con stato VERIFICATO")
+        item(a, "TRL-01")["status"] = "DA_CONFERMARE"
+        self.assertEqual(validate(a), [])
+
+    def test_environment_null_allowed_without_level(self):
+        a = sample(); a["context"]["environment_of_use"] = None
+        self.bad(a, "richiesto se è assegnato un livello")
+        a = sample(); a["context"]["environment_of_use"] = None
+        i = item(a, "TRL-01"); i["trl"] = None; i["status"] = "MANCANTE"; i["descriptors_met"] = None
+        i["reason"] = "nessuna prova"; i["gaps"] = ["prove"]
+        i["evidence"] = [e for e in i["evidence"] if e["kind"] == "dichiarazione"]
+        self.assertEqual(validate(a), [])
+
+    def test_environment_placeholder_text_must_be_text_or_null(self):
+        a = sample(); a["context"]["environment_of_use"] = ""
+        self.bad(a, "testo oppure null")
+
+    def test_conflitto_fonti_status_without_level(self):
+        a = sample(); i = item(a, "TRL-01"); i["trl"] = None; i["status"] = "CONFLITTO_FONTI"
+        i["descriptors_met"] = None; i["reason"] = "rapporti incompatibili"; i["gaps"] = ["chiarire"]
+        self.assertEqual(validate(a), [])
 
     def test_trl_only_on_technology_dimension(self):
         a = sample(); i = item(a, "TRL-02"); i["trl"] = 4; i["status"] = "DICHIARATO"
