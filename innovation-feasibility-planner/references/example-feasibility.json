@@ -1,0 +1,142 @@
+{
+  "context": {
+    "subject": "Controllo qualità con visione artificiale su linea 2 (dato sintetico)",
+    "scope": "Prototipo di visione artificiale a fine linea 2, stabilimento demo",
+    "as_of": "2026-03-01",
+    "objectives": [
+      "Verificare se un prototipo di visione artificiale può affiancare il controllo visivo manuale (obiettivo dichiarato dall'utente)"
+    ]
+  },
+  "outcome": "PARZIALE",
+  "outcome_reason": "Dimensione economica e normativa senza dati; organizzativa solo dichiarata; ipotesi tecniche da verificare",
+  "dimensions": [
+    {
+      "id": "DIM-01",
+      "dimension": "tecnica",
+      "status": "VERIFICATO",
+      "summary": "Rapporto di prova di laboratorio su un campione di immagini della linea 2; non copre l'ambiente di linea",
+      "reason": null,
+      "evidence": [
+        {"ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)", "kind": "misura", "date": "2026-02-27", "examined": true}
+      ],
+      "figures": [
+        {
+          "id": "FIG-01",
+          "description": "Difetti non rilevati dal prototipo sul campione di laboratorio",
+          "status": "VERIFICATO",
+          "value": 1.8,
+          "unit": "% sul campione",
+          "source": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)",
+          "date": "2026-02-27",
+          "reason": null,
+          "evidence": [
+            {"ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)", "kind": "misura", "date": "2026-02-27", "examined": true}
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "id": "RSK-01",
+          "statement": "Le prestazioni di laboratorio potrebbero non reggere con l'illuminazione variabile di linea",
+          "origin": "ipotesi_analisi",
+          "status": "IPOTESI",
+          "evidence": [],
+          "mitigation_proposal": "Prova in linea con illuminazione controllata e non controllata"
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "IPO-01",
+          "statement": "Il prototipo mantiene le prestazioni di laboratorio alla velocità di linea",
+          "origin": "ipotesi_analisi",
+          "status": "IPOTESI",
+          "evidence": [],
+          "verification_refs": ["VER-01"]
+        }
+      ],
+      "gaps": [],
+      "sources_to_consult": []
+    },
+    {
+      "id": "DIM-02",
+      "dimension": "organizzativa",
+      "status": "DICHIARATO",
+      "summary": "L'utente dichiara che due addetti qualità possono affiancare le prove",
+      "reason": null,
+      "evidence": [
+        {"ref": "Messaggio dell'utente del 2026-02-20 (dato sintetico)", "kind": "dichiarazione", "date": "2026-02-20", "examined": true}
+      ],
+      "figures": [],
+      "risks": [],
+      "hypotheses": [
+        {
+          "id": "IPO-02",
+          "statement": "Gli addetti qualità hanno tempo disponibile per le prove senza ridurre il controllo manuale",
+          "origin": "ipotesi_analisi",
+          "status": "DA_CONFERMARE",
+          "evidence": [],
+          "verification_refs": ["VER-02"]
+        }
+      ],
+      "gaps": ["Documento con turni e carichi degli addetti"],
+      "sources_to_consult": []
+    },
+    {
+      "id": "DIM-03",
+      "dimension": "economica",
+      "status": "MANCANTE",
+      "summary": null,
+      "reason": "Costi e benefici non forniti dall'utente",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "hypotheses": [],
+      "gaps": ["Costi del prototipo e dei fermi per le prove", "Costo attuale dei falsi scarti"],
+      "sources_to_consult": ["Preventivi del fornitore e dati di controllo di gestione interni"]
+    },
+    {
+      "id": "DIM-04",
+      "dimension": "normativa",
+      "status": "MANCANTE",
+      "summary": null,
+      "reason": "Nessun requisito normativo fornito o esaminato",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "hypotheses": [],
+      "gaps": ["Requisiti applicabili a sicurezza macchine e igiene alimentare, da accertare"],
+      "sources_to_consult": ["Fonti ufficiali (Gazzetta Ufficiale, EUR-Lex) e parere del responsabile sicurezza o di un professionista abilitato"]
+    }
+  ],
+  "verification_activities": [
+    {
+      "id": "VER-01",
+      "dimension": "tecnica",
+      "stage": "prototipo",
+      "description": "Prova del prototipo in linea alla velocità di produzione",
+      "method": "Confronto con il controllo manuale sugli stessi pezzi",
+      "sample": "Campione rappresentativo da concordare con l'utente",
+      "baseline": "Difetti non rilevati dal controllo manuale, da misurare nello stesso periodo",
+      "acceptance_criteria": "Soglie da proporre e far approvare all'utente prima della prova",
+      "hypothesis_refs": ["IPO-01"],
+      "status": "PROPOSTA"
+    },
+    {
+      "id": "VER-02",
+      "dimension": "organizzativa",
+      "stage": null,
+      "description": "Raccolta di turni e carichi degli addetti qualità",
+      "method": null,
+      "sample": null,
+      "baseline": null,
+      "acceptance_criteria": null,
+      "hypothesis_refs": ["IPO-02"],
+      "status": "PROPOSTA"
+    }
+  ],
+  "feasibility_judgement": null,
+  "pending_decisions": [
+    "Approvazione dei criteri di accettazione delle prove",
+    "Fornire dati economici e requisiti normativi da esaminare"
+  ]
+}
