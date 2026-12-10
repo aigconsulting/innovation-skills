@@ -1,0 +1,78 @@
+{
+  "context": {
+    "technology": "Visione artificiale per il controllo dei difetti su linea conserve (dato sintetico)",
+    "environment_of_use": "linea di confezionamento, ambiente di produzione reale",
+    "as_of": "2026-03-01",
+    "scale": {
+      "name": "Scala TRL di lavoro dell'organizzazione demo",
+      "version": "2.0",
+      "source": "Documento interno demo DOC-TRL-2 (dato sintetico)",
+      "status": "DICHIARATO"
+    }
+  },
+  "outcome": "PARZIALE",
+  "outcome_reason": "Solo la dimensione tecnologica ha una prova; produttiva, commerciale e normativa non valutabili",
+  "assessments": [
+    {
+      "id": "TRL-01",
+      "dimension": "tecnologica",
+      "trl": 5,
+      "declared_trl": 6,
+      "status": "VERIFICATO",
+      "descriptors_met": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "evidence": [
+        {
+          "ref": "Rapporto di prova banco n. 7 (dato sintetico)",
+          "kind": "prova",
+          "date": "2026-02-10",
+          "examined": true,
+          "descriptor": "Validazione in ambiente rilevante: 2.000 campioni rappresentativi, falsi scarti e difetti non rilevati misurati"
+        },
+        {
+          "ref": "Dichiarazione del fornitore (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": null,
+          "examined": false,
+          "descriptor": null
+        }
+      ],
+      "reason": "Il fornitore dichiara il livello 6, ma manca una prova in ambiente operativo",
+      "gaps": [
+        "Prova in ambiente operativo su linea reale",
+        "Misura di velocità a regime"
+      ]
+    },
+    {
+      "id": "TRL-02",
+      "dimension": "produttiva",
+      "trl": null,
+      "declared_trl": null,
+      "status": "MANCANTE",
+      "descriptors_met": null,
+      "evidence": [],
+      "reason": "Nessuna evidenza su capacità produttiva e ripetibilità",
+      "gaps": [
+        "Dati di produzione su lotti consecutivi"
+      ]
+    },
+    {
+      "id": "TRL-03",
+      "dimension": "normativa",
+      "trl": null,
+      "declared_trl": null,
+      "status": "MANCANTE",
+      "descriptors_met": null,
+      "evidence": [],
+      "reason": "Requisiti applicabili non identificati",
+      "gaps": [
+        "Elenco dei requisiti applicabili da verificare con un esperto"
+      ]
+    }
+  ]
+}
