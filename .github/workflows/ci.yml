@@ -17,6 +17,8 @@ jobs:
         run: python3 scripts/validate_needs.py innovation-needs-assessor/references/example-needs.json
       - name: Validazione della scheda di esempio (fattibilità)
         run: python3 scripts/validate_feasibility.py innovation-feasibility-planner/references/example-feasibility.json
+      - name: Validazione della scheda di esempio (concetto)
+        run: python3 scripts/validate_concept.py innovation-concept-designer/references/example-concept.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
