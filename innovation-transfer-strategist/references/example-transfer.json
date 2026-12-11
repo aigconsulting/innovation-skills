@@ -1,0 +1,233 @@
+{
+  "context": {
+    "subject": "Introduzione di una tecnologia di pulizia laser per stampi, sviluppata da un ente di ricerca (dato sintetico)",
+    "scope": "Valutazione delle modalità di acquisizione per un singolo reparto stampi dello stabilimento demo",
+    "as_of": "2026-03-02",
+    "objectives": [
+      "Capire quali modalità di acquisizione sono praticabili (obiettivo dichiarato dall'utente)"
+    ]
+  },
+  "outcome": "PARZIALE",
+  "outcome_reason": "Tecnologia documentata ma maturità solo dichiarata; costi non forniti; condizioni di licenza e collaborazione non note",
+  "technology": {
+    "description": "Prototipo di pulizia laser per stampi, descritto in una scheda tecnica dell'ente di ricerca",
+    "status": "VERIFICATO",
+    "reason": null,
+    "evidence": [
+      {
+        "ref": "Scheda tecnica del prototipo di pulizia laser, versione demo (dato sintetico)",
+        "kind": "documento",
+        "date": "2026-02-25",
+        "examined": true
+      }
+    ],
+    "gaps": [],
+    "maturity": {
+      "status": "DICHIARATO",
+      "level_label": "Prototipo validato in laboratorio",
+      "scale": "Scala di maturità da confermare con innovation-technology-readiness",
+      "evidence": [
+        {
+          "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-03-02",
+          "examined": true
+        }
+      ],
+      "reason": "Livello riferito dall'utente, non verificato con una prova esaminata"
+    }
+  },
+  "needs": [
+    {
+      "id": "FAB-01",
+      "statement": "Ridurre i tempi di pulizia degli stampi senza solventi",
+      "origin": "dichiarata_dall_utente",
+      "status": "DICHIARATO",
+      "evidence": [
+        {
+          "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-03-02",
+          "examined": true
+        }
+      ]
+    }
+  ],
+  "options": [
+    {
+      "id": "OPT-01",
+      "mode": "sviluppo_interno",
+      "status": "IPOTESI",
+      "summary": "Sviluppo interno di una soluzione equivalente, senza accesso alla tecnologia dell'ente",
+      "reason": "Ipotesi dell'analisi: competenze interne non documentate",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "prerequisites": [
+        {
+          "id": "PRE-01",
+          "statement": "Il reparto dispone di competenze di fotonica o può acquisirle",
+          "origin": "ipotesi_analisi",
+          "status": "IPOTESI",
+          "evidence": [],
+          "verification_refs": [
+            "VER-01"
+          ]
+        }
+      ],
+      "hypotheses": [],
+      "gaps": [
+        "Competenze interne disponibili"
+      ],
+      "sources_to_consult": []
+    },
+    {
+      "id": "OPT-02",
+      "mode": "acquisto",
+      "status": "MANCANTE",
+      "summary": null,
+      "reason": "Nessuna offerta o informazione sull'acquisto di sistemi commerciali",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "prerequisites": [],
+      "hypotheses": [],
+      "gaps": [
+        "Offerte di sistemi disponibili sul mercato"
+      ],
+      "sources_to_consult": [
+        "Cataloghi e preventivi di fornitori scelti dall'utente"
+      ]
+    },
+    {
+      "id": "OPT-03",
+      "mode": "collaborazione",
+      "status": "DA_CONFERMARE",
+      "summary": "Collaborazione con l'ente di ricerca per la validazione in reparto",
+      "reason": "L'utente non ha confermato l'interesse dell'ente",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "prerequisites": [
+        {
+          "id": "PRE-02",
+          "statement": "L'ente accetta una prova in reparto",
+          "origin": "ipotesi_analisi",
+          "status": "DA_CONFERMARE",
+          "evidence": [],
+          "verification_refs": [
+            "VER-02"
+          ]
+        }
+      ],
+      "hypotheses": [],
+      "gaps": [
+        "Interesse e condizioni dell'ente"
+      ],
+      "sources_to_consult": [
+        "Ufficio di trasferimento tecnologico dell'ente di ricerca"
+      ]
+    },
+    {
+      "id": "OPT-04",
+      "mode": "licenza",
+      "status": "MANCANTE",
+      "summary": null,
+      "reason": "Nessuna informazione sulle condizioni di licenza",
+      "evidence": [],
+      "figures": [],
+      "risks": [],
+      "prerequisites": [],
+      "hypotheses": [],
+      "gaps": [
+        "Condizioni di licenza, da chiedere all'ente"
+      ],
+      "sources_to_consult": [
+        "Ufficio di trasferimento tecnologico dell'ente di ricerca"
+      ]
+    },
+    {
+      "id": "OPT-05",
+      "mode": "non_intervenire",
+      "status": "DICHIARATO",
+      "summary": "Mantenere la pulizia con solventi attuale",
+      "reason": "L'utente non ha fornito costi della situazione attuale",
+      "evidence": [
+        {
+          "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-03-02",
+          "examined": true
+        }
+      ],
+      "figures": [],
+      "risks": [],
+      "prerequisites": [],
+      "hypotheses": [],
+      "gaps": [
+        "Costi e tempi attuali di pulizia"
+      ],
+      "sources_to_consult": []
+    }
+  ],
+  "partner_profiles": [
+    {
+      "id": "PRF-01",
+      "profile_type": "Ente di ricerca o laboratorio con esperienza di pulizia laser su stampi",
+      "capabilities_sought": [
+        "Validazione del prototipo in reparto",
+        "Trasferimento di competenze agli operatori"
+      ],
+      "option_refs": [
+        "OPT-03",
+        "OPT-04"
+      ],
+      "sources_to_consult": [
+        "Uffici di trasferimento tecnologico di università ed enti di ricerca",
+        "Reti e cluster regionali dell'innovazione"
+      ],
+      "status": "PROPOSTA"
+    }
+  ],
+  "verification_activities": [
+    {
+      "id": "VER-01",
+      "description": "Ricognizione delle competenze interne in fotonica",
+      "method": "Censimento con il responsabile del reparto",
+      "sample": null,
+      "baseline": null,
+      "acceptance_criteria": null,
+      "target_refs": [
+        "PRE-01"
+      ],
+      "option_ref": "OPT-01",
+      "status": "PROPOSTA"
+    },
+    {
+      "id": "VER-02",
+      "description": "Richiesta all'ente di disponibilità a una prova in reparto, tramite il suo ufficio di trasferimento",
+      "method": "Richiesta scritta decisa dall'utente",
+      "sample": null,
+      "baseline": null,
+      "acceptance_criteria": null,
+      "target_refs": [
+        "PRE-02"
+      ],
+      "option_ref": "OPT-03",
+      "status": "PROPOSTA"
+    }
+  ],
+  "ip_referral": [
+    "Condizioni di licenza e di utilizzo della tecnologia",
+    "Gestione dei risultati di un'eventuale prova in collaborazione"
+  ],
+  "gaps": [
+    "Costi di acquisizione e di esercizio",
+    "Prova di maturità della tecnologia"
+  ],
+  "pending_decisions": [
+    "Decidere se contattare l'ente di ricerca",
+    "Fornire costi e tempi attuali di pulizia",
+    "Sottoporre le questioni di proprietà intellettuale a intellectual-property-skills e a un professionista abilitato"
+  ]
+}

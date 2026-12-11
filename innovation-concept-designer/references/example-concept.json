@@ -1,0 +1,270 @@
+{
+  "context": {
+    "subject": "Riduzione dei fermi per cambio formato sulla linea di imballaggio (dato sintetico)",
+    "scope": "Linea di imballaggio unica dello stabilimento demo; solo cambi formato tra le due referenze principali",
+    "as_of": "2026-03-02",
+    "objectives": [
+      "Ridurre il tempo di fermo per cambio formato (obiettivo dichiarato dall'utente)"
+    ]
+  },
+  "outcome": "PARZIALE",
+  "outcome_reason": "Una sola esigenza documentata; costi del concetto non forniti; sostenibilità senza dati; ipotesi da provare con esperimento",
+  "needs": [
+    {
+      "id": "NEE-01",
+      "statement": "Il fermo per cambio formato è una causa rilevante dei tempi morti della linea",
+      "origin": "da_documento",
+      "status": "VERIFICATO",
+      "evidence": [
+        {
+          "ref": "Registro fermi linea imballaggio, gennaio-febbraio 2026 (dato sintetico)",
+          "kind": "documento",
+          "date": "2026-02-28",
+          "examined": true
+        }
+      ]
+    },
+    {
+      "id": "NEE-02",
+      "statement": "Gli operatori chiedono istruzioni di attrezzaggio più chiare",
+      "origin": "dichiarata_dall_utente",
+      "status": "DICHIARATO",
+      "evidence": [
+        {
+          "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-03-02",
+          "examined": true
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "statement": "Il cambio formato deve essere eseguibile da un solo operatore con istruzioni standardizzate",
+      "origin": "derivata_da_esigenza",
+      "status": "PROPOSTA",
+      "need_refs": [
+        "NEE-01",
+        "NEE-02"
+      ],
+      "evidence": [],
+      "acceptance_criteria": {
+        "text": "Tempo di cambio formato misurato sulle stesse due referenze, confrontato con la baseline",
+        "metric": "Minuti di fermo per cambio formato",
+        "threshold": null,
+        "unit": null,
+        "status": "PROPOSTA"
+      }
+    }
+  ],
+  "figures": [
+    {
+      "id": "FIG-01",
+      "description": "Fermo medio per cambio formato nel periodo osservato",
+      "status": "VERIFICATO",
+      "value": 42,
+      "unit": "minuti per cambio",
+      "source": "Registro fermi linea imballaggio, gennaio-febbraio 2026 (dato sintetico)",
+      "date": "2026-02-28",
+      "reason": null,
+      "evidence": [
+        {
+          "ref": "Registro fermi linea imballaggio, gennaio-febbraio 2026 (dato sintetico)",
+          "kind": "documento",
+          "date": "2026-02-28",
+          "examined": true
+        }
+      ]
+    },
+    {
+      "id": "FIG-02",
+      "description": "Costo del kit di attrezzaggio rapido",
+      "status": "DA_CONFERMARE",
+      "value": null,
+      "unit": null,
+      "source": null,
+      "date": null,
+      "reason": "Preventivo non fornito dall'utente",
+      "evidence": []
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "ALT-01",
+      "kind": "non_intervenire",
+      "description": "Mantenere le procedure di cambio formato attuali",
+      "requirement_refs": [],
+      "assessments": [
+        {
+          "criterion": "valore",
+          "status": "DICHIARATO",
+          "note": "Nessun cambiamento nei tempi di fermo osservati",
+          "reason": null,
+          "evidence": [
+            {
+              "ref": "Registro fermi linea imballaggio, gennaio-febbraio 2026 (dato sintetico)",
+              "kind": "documento",
+              "date": "2026-02-28",
+              "examined": true
+            }
+          ],
+          "figure_refs": [],
+          "experiment_refs": []
+        },
+        {
+          "criterion": "fattibilita",
+          "status": "DICHIARATO",
+          "note": "Nessuna attività aggiuntiva richiesta",
+          "reason": null,
+          "evidence": [
+            {
+              "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
+              "kind": "dichiarazione",
+              "date": "2026-03-02",
+              "examined": true
+            }
+          ],
+          "figure_refs": [],
+          "experiment_refs": []
+        },
+        {
+          "criterion": "costi",
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "Costo opportunità dei fermi non fornito",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": []
+        },
+        {
+          "criterion": "rischi",
+          "status": "IPOTESI",
+          "note": "I tempi morti possono pesare sulla capacità della linea",
+          "reason": "Ipotesi dell'analisi, da confrontare con i dati di produzione",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": [
+            "EXP-01"
+          ]
+        },
+        {
+          "criterion": "sostenibilita",
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "Nessun dato di consumo o scarti per cambio formato",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": []
+        }
+      ]
+    },
+    {
+      "id": "ALT-02",
+      "kind": "concetto",
+      "description": "Attrezzaggio rapido con istruzioni standardizzate e kit di parti pre-regolate",
+      "requirement_refs": [
+        "REQ-01"
+      ],
+      "assessments": [
+        {
+          "criterion": "valore",
+          "status": "IPOTESI",
+          "note": "Potrebbe ridurre il fermo per cambio formato",
+          "reason": "Effetto non misurato",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": [
+            "EXP-01"
+          ]
+        },
+        {
+          "criterion": "fattibilita",
+          "status": "DA_CONFERMARE",
+          "note": "L'utente non ha confermato la disponibilità di tempo degli operatori per la prova",
+          "reason": "Disponibilità da confermare",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": [
+            "EXP-01"
+          ]
+        },
+        {
+          "criterion": "costi",
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "Preventivo del kit non fornito",
+          "evidence": [],
+          "figure_refs": [
+            "FIG-02"
+          ],
+          "experiment_refs": []
+        },
+        {
+          "criterion": "rischi",
+          "status": "IPOTESI",
+          "note": "Le regolazioni pre-impostate potrebbero non coprire tutte le tolleranze di formato",
+          "reason": "Ipotesi dell'analisi",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": [
+            "EXP-01"
+          ]
+        },
+        {
+          "criterion": "sostenibilita",
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "Nessun dato su scarti e consumi",
+          "evidence": [],
+          "figure_refs": [],
+          "experiment_refs": []
+        }
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "IPO-01",
+      "statement": "Istruzioni standardizzate e kit pre-regolato riducono il fermo per cambio formato sulle due referenze",
+      "origin": "ipotesi_analisi",
+      "status": "IPOTESI",
+      "evidence": [],
+      "verification_refs": [
+        "EXP-01"
+      ]
+    }
+  ],
+  "risks": [],
+  "experiments": [
+    {
+      "id": "EXP-01",
+      "description": "Prova di cambio formato con istruzioni standardizzate sulle due referenze principali",
+      "metric": "Minuti di fermo per cambio formato",
+      "method": "Cronometraggio di cambi formato con la procedura attuale e con quella proposta",
+      "sample": "Numero di cambi da concordare con l'utente",
+      "baseline": "Fermo medio per cambio formato dal registro fermi (FIG-01)",
+      "acceptance_criteria": {
+        "text": "Riduzione del fermo rispetto alla baseline, soglia da proporre e far approvare all'utente prima della prova",
+        "metric": "Minuti di fermo per cambio formato",
+        "threshold": null,
+        "unit": null,
+        "status": "PROPOSTA"
+      },
+      "hypothesis_refs": [
+        "IPO-01"
+      ],
+      "status": "PROPOSTA"
+    }
+  ],
+  "gaps": [
+    "Preventivo del kit di attrezzaggio",
+    "Dati su scarti e consumi per cambio formato",
+    "Soglia di riduzione del fermo da approvare"
+  ],
+  "pending_decisions": [
+    "Approvazione della soglia e del campione dell'esperimento",
+    "Fornire il preventivo del kit e i dati di sostenibilità"
+  ]
+}
