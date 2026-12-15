@@ -14,53 +14,29 @@ soggetto e perimetro non contengono segnaposto testuali ("non indicato" ecc.);
 observations: dati dichiarati senza esigenza (stato, valore, unità, fonte), conflitti di fonti strutturati;
 senza esigenze, un dato dichiarato dà BLOCCATO_DA_DATI e un conflitto di fonti BLOCCATO_DA_FONTI.
 """
-import json
+import os
 import re
 import sys
-from datetime import date
 
-STATUSES = (
-    "VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI",
-    "IPOTESI", "PROPOSTA", "DECISIONE_APPROVATA", "MANCANTE", "NON_APPLICABILE",
-)
-OUTCOMES = ("COMPLETO", "PARZIALE", "BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from innovation_common import *  # noqa: E402,F401,F403  (modulo comune: references/innovation-contract.md)
+from innovation_common import _evidence  # noqa: E402,F401
+
 STATUS_MSG = "uno tra " + ", ".join(STATUSES)
-OUTCOME_MSG = "uno tra " + ", ".join(OUTCOMES)
 KINDS = {"esigenza", "opportunita"}
 ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
 EVIDENCE_KINDS = {"documento", "misura", "intervista", "dichiarazione"}
 ALT_KINDS = {"non_intervenire", "soluzione", "altro"}
-FORBIDDEN_KEYS = {
+FORBIDDEN_KEYS_NA = {
     "bisogno_certo", "bisogno_confermato", "certain_need", "need_confirmed", "esigenza_certa",
 }
 SCORING_KEYS = {"priorita", "priority", "punteggio", "score", "ranking", "rank"}
-PLACEHOLDERS = {
-    "n/d", "nd", "n.d.", "n/a", "na", "n.a.", "tbd", "tbc", "todo", "da definire", "da stabilire",
-    "non disponibile", "non noto", "sconosciuto", "unknown", "-", "--", "?", "??", "???", "xxx", "...",
-}
-VAGUE_RE = re.compile(
-    r"non (?:indicat|fornit|specificat|not[oaie]\b|dichiarat|disponibil)|sconosciut|da definire|da stabilire|\bn\.?\s?/?d\.?\b|\btbd\b",
-    re.IGNORECASE)
+# Priorità e punteggi sono ammessi solo con criteri approvati (controllo dedicato): esclusi dalle chiavi vietate comuni.
+NA_FORBIDDEN = (set(FORBIDDEN_KEYS) - SCORING_KEYS - {"scores", "weight", "peso"}) | FORBIDDEN_KEYS_NA
 OBS_STATUSES = ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI")
 ID_RE = re.compile(r"^ESI-\d{2,}$")
 OBS_RE = re.compile(r"^OSS-\d{2,}$")
 ALT_RE = re.compile(r"^ALT-\d{2,}$")
-
-
-def _iso(v):
-    try:
-        date.fromisoformat(v)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
-def _text(v):
-    return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS
-
-
-def _num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def _check_value(pfx, base, status, valid_ev, proofs, errors):
@@ -68,8 +44,9 @@ def _check_value(pfx, base, status, valid_ev, proofs, errors):
     for f in ("description", "unit", "source", "reason"):
         if base.get(f) is not None and not _text(base.get(f)):
             errors.append(f"{pfx}.{f}: testo oppure null se non fornito (non un segnaposto)")
-    if base.get("date") is not None and not _iso(base.get("date")):
-        errors.append(f"{pfx}.date: data ISO oppure null")
+    if base.get("date") is not None and not _iso(base.get("date")) \
+            and not (status != "VERIFICATO" and _partial_date(base.get("date"))):
+        errors.append(f"{pfx}.date: data ISO oppure null (AAAA-MM o AAAA ammessi solo per valori non VERIFICATO riferiti a una fonte citata)")
     val = base.get("value")
     if val is None:
         if not _text(base.get("reason")):
@@ -87,27 +64,6 @@ def _check_value(pfx, base, status, valid_ev, proofs, errors):
             errors.append(f"{pfx}: un valore richiede unit, source e date (unit e date possono essere null solo con stato DICHIARATO e fonte citata non esaminata, examined false)")
         if val == 0 and not proofs:
             errors.append(f"{pfx}.value: 0 ammesso solo come misura con fonte esaminata e datata; un dato mancante è null")
-
-
-def _evidence(tag, evidence, errors):
-    if not isinstance(evidence, list):
-        errors.append(f"{tag}.evidence: deve essere un elenco")
-        return [], []
-    valid_ev = []
-    for e in evidence:
-        if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in EVIDENCE_KINDS:
-            errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(EVIDENCE_KINDS)}")
-            continue
-        if e.get("date") is not None and not _iso(e.get("date")):
-            errors.append(f"{tag}.evidence: data ISO oppure null se non nota")
-        if not isinstance(e.get("examined"), bool):
-            errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
-        if e.get("value") is not None and not _num(e.get("value")):
-            errors.append(f"{tag}.evidence: value numero oppure null")
-        valid_ev.append(e)
-    proofs = [e for e in valid_ev if e["kind"] != "dichiarazione" and e.get("examined") is True
-              and _iso(e.get("date"))]
-    return valid_ev, proofs
 
 
 def _observations(obs, errors):
@@ -151,35 +107,21 @@ def _observations(obs, errors):
     return plain, conflicts
 
 
-def _walk(node, path, errors):
-    if isinstance(node, dict):
-        for k, v in node.items():
-            if k in FORBIDDEN_KEYS:
-                errors.append(f"{path}.{k}: campo non ammesso (nessun \"bisogno certo\": usare lo stato dalle evidenze)")
-            _walk(v, f"{path}.{k}", errors)
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            _walk(v, f"{path}[{i}]", errors)
-
-
 def validate(doc):
     errors = []
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
-    _walk(doc, "$", errors)
+    _walk(doc, "$", errors, base_forbidden=NA_FORBIDDEN)
+    _common_sections(doc, errors)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
         errors.append("context: mancante")
         ctx = {}
-    subject = ctx.get("subject")
-    subject_ok = _text(subject)
-    scope = ctx.get("scope")
-    if scope is not None and not _text(scope):
-        errors.append("context.scope: testo oppure null se non fornito (non un segnaposto)")
+    subject, scope = ctx.get("subject"), ctx.get("scope")
     for fld, v in (("subject", subject), ("scope", scope)):
-        if _text(v) and VAGUE_RE.search(v):
-            errors.append(f"context.{fld}: segnaposto testuale (\"non indicato\" e simili): usare null e scrivere in scope ciò che è noto")
+        if v is not None and not _text(v):
+            errors.append(f"context.{fld}: testo oppure null se non fornito; rifiutato se l'intero valore è un segnaposto (\"non indicato\", \"non fornito\", \"n.d.\", \"da definire\"): una frase descrittiva è ammessa, ciò che è noto va in known_elements")
     if not _iso(ctx.get("as_of")):
         errors.append("context.as_of: data ISO richiesta")
     criteria = ctx.get("criteria", [])
@@ -204,15 +146,8 @@ def validate(doc):
     elif outcome == "COMPLETO" and subject is None:
         errors.append("outcome COMPLETO incompatibile con soggetto ignoto (context.subject null)")
 
-    needs = doc.get("needs")
+    needs = doc.get("needs", [])
     needs_empty = isinstance(needs, list) and not needs
-    if not subject_ok:
-        blocked_empty = outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and needs_empty
-        if subject is None:
-            if not blocked_empty and (not isinstance(needs, list) or scope is None):
-                errors.append("context.subject: richiesto; null ammesso con esito BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI e needs vuoto, oppure con esigenze registrate se il perimetro (context.scope) è noto")
-        else:
-            errors.append("context.subject: testo oppure null se non fornito (non un segnaposto)")
     if not isinstance(needs, list):
         errors.append("needs: elenco richiesto")
         needs = []
@@ -287,15 +222,32 @@ def validate(doc):
 
     obs = doc.get("observations", [])
     plain, conflicts = _observations(obs, errors)
-    if isinstance(obs, list) and obs and needs_empty and outcome in OUTCOMES:
-        if conflicts and outcome != "BLOCCATO_DA_FONTI":
-            errors.append("outcome: senza esigenze e con un conflitto di fonti tra le observations l'esito è BLOCCATO_DA_FONTI")
-        elif not conflicts and outcome != "BLOCCATO_DA_DATI":
-            errors.append("outcome: senza esigenze e con un dato dichiarato nelle observations l'esito è BLOCCATO_DA_DATI")
+    # esito: precedenza comune; risultato = almeno un'esigenza registrata. Senza esigenze l'unico
+    # ostacolo sono le fonti solo se le sole informazioni sono observations in conflitto o non verificabili.
+    obs_list = [o for o in obs if isinstance(o, dict)] if isinstance(obs, list) else []
+    source_only = bool(obs_list) and all(o.get("status") in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for o in obs_list)
+    if outcome in OUTCOMES:
+        _outcome_precedence(outcome, errors, bool(needs), not source_only, source_only)
+    if outcome == "COMPLETO":
+        for it in needs:
+            if not isinstance(it, dict):
+                continue
+            tag = it.get("id", "needs")
+            base = it.get("baseline") if isinstance(it.get("baseline"), dict) else {}
+            if it.get("status") not in ("VERIFICATO", "DICHIARATO") or it.get("origin") != "dichiarata_dall_utente":
+                errors.append(f"outcome COMPLETO incompatibile con {tag} non dichiarata dall'utente o non VERIFICATO/DICHIARATO")
+            if base.get("value") is None:
+                errors.append(f"outcome COMPLETO incompatibile con la baseline null di {tag}")
+            elif it.get("status") != "VERIFICATO" and base.get("status") != "VERIFICATO":
+                errors.append(f"outcome COMPLETO richiede la baseline VERIFICATO di {tag} (una misura è un fatto: fonte esaminata e datata)")
+            if any(isinstance(e, dict) and e.get("examined") is False for e in (it.get("evidence") or [])):
+                errors.append(f"outcome COMPLETO incompatibile con fonti non esaminate in {tag}")
+        if conflicts or any(isinstance(it, dict) and it.get("status") == "CONFLITTO_FONTI" for it in needs):
+            errors.append("outcome COMPLETO incompatibile con fonti in conflitto")
 
-    alts = doc.get("alternatives")
-    if not isinstance(alts, list) or not alts:
-        errors.append("alternatives: elenco richiesto, con l'alternativa non_intervenire")
+    alts = doc.get("alternatives", [])
+    if not isinstance(alts, list):
+        errors.append("alternatives: elenco (con l'alternativa non_intervenire se c'è un'esigenza registrata)")
     else:
         for a in alts:
             if not isinstance(a, dict) or not isinstance(a.get("id"), str) or not ALT_RE.match(a["id"]) \
@@ -303,8 +255,8 @@ def validate(doc):
                 errors.append(f"alternatives: ogni voce richiede id ALT-nn, kind tra {sorted(ALT_KINDS)} e description")
             elif a.get("status") not in STATUSES:
                 errors.append(f"{a['id']}.status: {STATUS_MSG}")
-        if not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
-            errors.append("alternatives: manca l'alternativa non_intervenire")
+        if needs and not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
+            errors.append("alternatives: manca l'alternativa non_intervenire (obbligatoria con almeno un'esigenza registrata)")
 
     pend = doc.get("pending_decisions", [])
     if not isinstance(pend, list) or not all(_text(p) for p in pend):
@@ -313,20 +265,7 @@ def validate(doc):
 
 
 def main(argv):
-    if len(argv) != 2:
-        print("uso: validate_needs.py <scheda.json>", file=sys.stderr)
-        return 2
-    try:
-        with open(argv[1], encoding="utf-8") as fh:
-            doc = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"FAIL: {exc}")
-        return 1
-    errors = validate(doc)
-    for e in errors:
-        print("ERRORE:", e)
-    print("PASS" if not errors else f"FAIL: {len(errors)} errori")
-    return 1 if errors else 0
+    return _run(argv, "validate_needs.py", validate)
 
 
 if __name__ == "__main__":

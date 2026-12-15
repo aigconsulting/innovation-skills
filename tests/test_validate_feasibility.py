@@ -238,9 +238,16 @@ class ValidateFeasibility(unittest.TestCase):
         d.update(status="NON_VERIFICABILE", reason="Studio citato e non fornito",
                  evidence=[{"ref": "Studio del consulente citato dall'utente", "kind": "documento", "date": None, "examined": False}])
         a["outcome"] = "BLOCCATO_DA_FONTI"
-        self.assertEqual(validate(a), [])
+        # precedenza: con dimensioni MANCANTE (dati che l'utente può dare) l'esito è BLOCCATO_DA_DATI
+        self.bad(a, "senza risultati l'esito è BLOCCATO_DA_DATI")
         a["outcome"] = "BLOCCATO_DA_DATI"
+        self.assertEqual(validate(a), [])
+        for d in a["dimensions"]:
+            d.update(status="NON_VERIFICABILE", reason="Studio citato e non fornito",
+                     evidence=[{"ref": "Studio del consulente citato dall'utente", "kind": "documento", "date": None, "examined": False}])
         self.bad(a, "BLOCCATO_DA_FONTI")
+        a["outcome"] = "BLOCCATO_DA_FONTI"
+        self.assertEqual(validate(a), [])
 
     def test_blocked_not_allowed_with_registered_data(self):
         a = sample(); a["outcome"] = "BLOCCATO_DA_DATI"
@@ -361,10 +368,10 @@ class ValidateFeasibility(unittest.TestCase):
         d["evidence"] = ev
         self.assertEqual(validate(a), [])
         ev[0]["examined"] = True
-        self.bad(a, "AAAA-MM solo per una fonte citata e non esaminata")
+        self.bad(a, "AAAA-MM o AAAA solo per una fonte citata e non esaminata")
         ev[0]["examined"] = False
         d["figures"][0]["status"] = "VERIFICATO"
-        self.bad(a, "AAAA-MM ammesso solo per cifre non VERIFICATO")
+        self.bad(a, "AAAA-MM o AAAA ammessi solo per cifre non VERIFICATO")
         d["figures"][0]["status"] = "DA_CONFERMARE"; d["figures"][0]["date"] = "2026-13"
         self.bad(a, "FIG-02.date")
         a["context"]["as_of"] = "2026-12"
@@ -383,6 +390,42 @@ class ValidateFeasibility(unittest.TestCase):
         d["status"] = "DA_CONFERMARE"; d["summary"] = "Due preventivi citati discordano (100 e 120)"
         d["conflict_note"] = None
         self.assertNotIn("CONFLITTO_FONTI", " ".join(validate(a)))
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def test_completo_needs_verified_figures(self):
+        a = complete(); self.assertEqual(validate(a), [])
+        f = dim(a, "economica")["figures"][0]
+        f.update(status="DICHIARATO", evidence=[{"ref": "Messaggio utente 2026-03-01", "kind": "dichiarazione",
+                                                 "date": "2026-03-01", "examined": True}])
+        self.bad(a, "richiede cifre VERIFICATO")
+
+    def test_blocked_with_data_and_sources_is_blocked_by_data(self):
+        a = sample()
+        for d in a["dimensions"]:
+            d.update(status="MANCANTE", summary=None, reason="Nessun dato", evidence=[], figures=[], risks=[],
+                     hypotheses=[], gaps=["Dati"], sources_to_consult=["Fonti ufficiali"])
+        a["verification_activities"] = []
+        dim(a, "tecnica").update(status="NON_VERIFICABILE", reason="Rapporto citato e non fornito",
+                                 evidence=[{"ref": "Rapporto citato", "kind": "documento", "date": None, "examined": False}])
+        a["outcome"] = "BLOCCATO_DA_FONTI"
+        self.bad(a, "mancano dati che l'utente può dare")
+
+
+    # Tema 3: parere riferito di terzi: testo DICHIARATO, ipotesi con verifica, nessuna cifra
+    def test_third_party_opinion(self):
+        a = sample(); d = dim(a, "organizzativa")
+        tp = {"ref": "Messaggio dell'utente del 2026-02-20", "kind": "dichiarazione", "date": "2026-02-20",
+              "examined": True, "third_party": "reparto IT"}
+        d["evidence"] = [tp]
+        d["summary"] = "Il reparto IT, secondo l'utente, ritiene semplice l'integrazione col gestionale"
+        self.assertEqual(validate(a), [])
+        d["figures"] = [{"id": "FIG-09", "description": "Giorni di integrazione secondo il reparto IT", "status": "DICHIARATO",
+                         "value": 5, "unit": "giorni", "source": "Reparto IT", "date": "2026-02-20", "reason": None, "evidence": [tp]}]
+        self.bad(a, "non diventa una cifra")
+        d["figures"] = []
+        d["hypotheses"][0].update(origin="dichiarata_dall_utente", status="DICHIARATO", evidence=[tp])
+        self.bad(a, "non DICHIARATO")
 
 
 if __name__ == "__main__":

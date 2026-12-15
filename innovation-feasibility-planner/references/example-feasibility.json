@@ -17,7 +17,12 @@
       "summary": "Rapporto di prova di laboratorio su un campione di immagini della linea 2; non copre l'ambiente di linea",
       "reason": null,
       "evidence": [
-        {"ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)", "kind": "misura", "date": "2026-02-27", "examined": true}
+        {
+          "ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)",
+          "kind": "misura",
+          "date": "2026-02-27",
+          "examined": true
+        }
       ],
       "figures": [
         {
@@ -30,7 +35,12 @@
           "date": "2026-02-27",
           "reason": null,
           "evidence": [
-            {"ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)", "kind": "misura", "date": "2026-02-27", "examined": true}
+            {
+              "ref": "Rapporto di prova di laboratorio marzo 2026 (dato sintetico)",
+              "kind": "misura",
+              "date": "2026-02-27",
+              "examined": true
+            }
           ]
         }
       ],
@@ -51,7 +61,9 @@
           "origin": "ipotesi_analisi",
           "status": "IPOTESI",
           "evidence": [],
-          "verification_refs": ["VER-01"]
+          "verification_refs": [
+            "VER-01"
+          ]
         }
       ],
       "gaps": [],
@@ -64,7 +76,12 @@
       "summary": "L'utente dichiara che due addetti qualità possono affiancare le prove",
       "reason": null,
       "evidence": [
-        {"ref": "Messaggio dell'utente del 2026-02-20 (dato sintetico)", "kind": "dichiarazione", "date": "2026-02-20", "examined": true}
+        {
+          "ref": "Messaggio dell'utente del 2026-02-20 (dato sintetico)",
+          "kind": "dichiarazione",
+          "date": "2026-02-20",
+          "examined": true
+        }
       ],
       "figures": [],
       "risks": [],
@@ -75,10 +92,14 @@
           "origin": "ipotesi_analisi",
           "status": "DA_CONFERMARE",
           "evidence": [],
-          "verification_refs": ["VER-02"]
+          "verification_refs": [
+            "VER-02"
+          ]
         }
       ],
-      "gaps": ["Documento con turni e carichi degli addetti"],
+      "gaps": [
+        "Documento con turni e carichi degli addetti"
+      ],
       "sources_to_consult": []
     },
     {
@@ -91,8 +112,13 @@
       "figures": [],
       "risks": [],
       "hypotheses": [],
-      "gaps": ["Costi del prototipo e dei fermi per le prove", "Costo attuale dei falsi scarti"],
-      "sources_to_consult": ["Preventivi del fornitore e dati di controllo di gestione interni"]
+      "gaps": [
+        "Costi del prototipo e dei fermi per le prove",
+        "Costo attuale dei falsi scarti"
+      ],
+      "sources_to_consult": [
+        "Preventivi del fornitore e dati di controllo di gestione interni"
+      ]
     },
     {
       "id": "DIM-04",
@@ -104,8 +130,12 @@
       "figures": [],
       "risks": [],
       "hypotheses": [],
-      "gaps": ["Requisiti applicabili a sicurezza macchine e igiene alimentare, da accertare"],
-      "sources_to_consult": ["Fonti ufficiali (Gazzetta Ufficiale, EUR-Lex) e parere del responsabile sicurezza o di un professionista abilitato"]
+      "gaps": [
+        "Requisiti applicabili a sicurezza macchine e igiene alimentare, da accertare"
+      ],
+      "sources_to_consult": [
+        "Fonti ufficiali (Gazzetta Ufficiale, EUR-Lex) e parere del responsabile sicurezza o di un professionista abilitato"
+      ]
     }
   ],
   "verification_activities": [
@@ -118,7 +148,9 @@
       "sample": "Campione rappresentativo da concordare con l'utente",
       "baseline": "Difetti non rilevati dal controllo manuale, da misurare nello stesso periodo",
       "acceptance_criteria": "Soglie da proporre e far approvare all'utente prima della prova",
-      "hypothesis_refs": ["IPO-01"],
+      "hypothesis_refs": [
+        "IPO-01"
+      ],
       "status": "PROPOSTA"
     },
     {
@@ -130,7 +162,9 @@
       "sample": null,
       "baseline": null,
       "acceptance_criteria": null,
-      "hypothesis_refs": ["IPO-02"],
+      "hypothesis_refs": [
+        "IPO-02"
+      ],
       "status": "PROPOSTA"
     }
   ],
@@ -138,5 +172,10 @@
   "pending_decisions": [
     "Approvazione dei criteri di accettazione delle prove",
     "Fornire dati economici e requisiti normativi da esaminare"
-  ]
+  ],
+  "questions": [
+    "Puoi incollare preventivi o dati di costo del prototipo, con la data?",
+    "Quali requisiti normativi ha già individuato il responsabile sicurezza?"
+  ],
+  "refused_requests": []
 }

@@ -138,5 +138,10 @@
     "Conferma o esclusione dell'esigenza ESI-03",
     "Approvazione di ulteriori criteri di confronto",
     "Indicare a quale esigenza si riferisce il dato OSS-01 sui fermi macchina"
-  ]
+  ],
+  "questions": [
+    "L'esigenza di tracciabilità dei lotti scartati esiste?",
+    "A quale esigenza si riferisce il dato sui fermi macchina?"
+  ],
+  "refused_requests": []
 }

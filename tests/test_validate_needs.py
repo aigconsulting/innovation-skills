@@ -95,8 +95,12 @@ class ValidateNeeds(unittest.TestCase):
         self.assertEqual(validate(a), [])
 
     def test_subject_null_only_when_blocked_and_empty(self):
+        # tema 4: soggetto e perimetro null ammessi anche con esigenze registrate (esito non COMPLETO)
         a = sample(); a["context"]["subject"] = None; a["context"]["scope"] = None
-        self.bad(a, "context.subject")
+        self.assertEqual(validate(a), [])
+        a["outcome"] = "COMPLETO"
+        self.bad(a, "perimetro ignoto")
+        a["outcome"] = "PARZIALE"
         a["needs"] = []; a["outcome"] = "BLOCCATO_DA_DATI"; a["outcome_reason"] = "nessun dato"
         self.assertEqual(validate(a), [])
         a = sample(); a["context"]["subject"] = "N/D"
@@ -109,18 +113,21 @@ class ValidateNeeds(unittest.TestCase):
         # soggetto non fornito ma perimetro noto: ammesso con esigenze registrate, esito non COMPLETO
         a = sample(); a["context"]["subject"] = None
         self.assertEqual(validate(a), [])
-        # ancora rifiutato: perimetro ignoto, COMPLETO, esigenze presenti senza perimetro
+        # tema 4: ammesso anche senza perimetro (SKILL Procedura 1, caso 5); COMPLETO resta rifiutato
         b = copy.deepcopy(a); b["context"]["scope"] = None
-        self.bad(b, "context.subject")
+        self.assertEqual(validate(b), [])
         c = copy.deepcopy(a); c["outcome"] = "COMPLETO"
         self.bad(c, "soggetto ignoto")
 
     def test_textual_placeholders_in_subject_and_scope_rejected(self):
-        for text in ("Linea A (organizzazione non indicata)", "Azienda non fornita", "sconosciuto", "n.d."):
+        for text in ("non indicato", "Non fornita.", "sconosciuto", "n.d.", "da definire"):
             a = sample(); a["context"]["subject"] = text
             self.bad(a, "context.subject")
             a = sample(); a["context"]["scope"] = text
             self.bad(a, "context.scope")
+        # tema 4: rifiutato solo se il segnaposto è l'intero valore; una precisazione descrittiva è ammessa
+        a = sample(); a["context"]["scope"] = "Attrezzaggio (macchine o linee non specificate)"
+        self.assertEqual(validate(a), [])
         # un descrittore generico dato dall'utente è ammesso
         a = sample(); a["context"]["subject"] = "Conserviera"; a["context"]["scope"] = "Linea A"
         self.assertEqual(validate(a), [])
@@ -158,7 +165,7 @@ class ValidateNeeds(unittest.TestCase):
     def conflict_obs(self):
         return {"id": "OSS-02", "description": "Scarti", "status": "CONFLITTO_FONTI", "value": None,
                 "unit": "%", "source": None, "date": None, "reason": "Fonti discordanti",
-                "conflict_note": "5% contro 8%",
+                "conflict_note": "I due rapporti riportano valori diversi (in evidence[].value)",
                 "evidence": [{"ref": "Rapporto giugno", "kind": "documento", "date": "2026-06-01", "examined": True, "value": 5},
                              {"ref": "Rapporto settembre", "kind": "documento", "date": "2026-09-01", "examined": True, "value": 8}]}
 
@@ -260,6 +267,43 @@ class ValidateNeeds(unittest.TestCase):
         self.bad(a, "id duplicato")
         a = sample(); need(a, "ESI-02")["id"] = "X1"
         self.bad(a, "formato ESI-nn")
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def complete_needs(self):
+        a = sample(); a["outcome"] = "COMPLETO"; a.pop("outcome_reason")
+        a["needs"] = [a["needs"][0]]
+        a["observations"] = []
+        return a
+
+    def test_completo_without_gaps(self):
+        a = self.complete_needs()
+        self.assertEqual(validate(a), [])
+        a["needs"][0]["baseline"].update(value=None, unit=None, source=None, date=None, reason="Non fornita")
+        self.bad(a, "baseline null")
+        a = self.complete_needs(); a["needs"][0]["status"] = "DICHIARATO"
+        self.bad(a, "richiede la baseline VERIFICATO")
+        a["needs"][0]["baseline"]["status"] = "VERIFICATO"
+        self.assertEqual(validate(a), [])
+        a = self.complete_needs(); a["needs"].append(sample()["needs"][2])
+        self.bad(a, "non dichiarata dall'utente")
+
+    def test_blocked_not_allowed_with_needs(self):
+        a = sample(); a["outcome"] = "BLOCCATO_DA_DATI"
+        self.bad(a, "un esito BLOCCATO non è ammesso se esiste un risultato")
+
+    def test_sources_block_only_when_only_obstacle(self):
+        a = sample(); a["needs"] = []; a["outcome"] = "BLOCCATO_DA_FONTI"
+        a["observations"] = [{"id": "OSS-01", "description": "Scarti di gennaio", "status": "CONFLITTO_FONTI",
+                              "value": None, "unit": "%", "source": None, "date": None, "reason": "Fonti discordanti",
+                              "conflict_note": "Due rapporti con valori diversi",
+                              "evidence": [{"ref": "Rapporto A", "kind": "documento", "date": "2026-01-31", "examined": True, "value": 4.2},
+                                           {"ref": "Rapporto B", "kind": "documento", "date": "2026-02-03", "examined": True, "value": 2.8}]}]
+        self.assertEqual(validate(a), [])
+        a["observations"].append(sample()["observations"][0]); a["observations"][1]["id"] = "OSS-02"
+        self.bad(a, "senza risultati l'esito è BLOCCATO_DA_DATI")
+        a["outcome"] = "BLOCCATO_DA_DATI"
+        self.assertEqual(validate(a), [])
 
 
 if __name__ == "__main__":

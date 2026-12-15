@@ -129,11 +129,11 @@ class ValidateConcept(unittest.TestCase):
         self.bad(d, "0 ammesso solo come misura")
 
     def test_partial_dates_only_for_unexamined(self):
-        d = sample(); d["needs"][1]["evidence"][0].update(date="2026-03", examined=False)
+        d = sample(); d["needs"][1]["evidence"][0].update(kind="documento", date="2026-03", examined=False)
         self.assertEqual(validate(d), [])
         d["needs"][1]["evidence"][0].update(examined=True)
         self.bad(d, "AAAA-MM o AAAA solo per una fonte citata")
-        d = sample(); d["needs"][1]["evidence"][0].update(date="2026", examined=False)
+        d = sample(); d["needs"][1]["evidence"][0].update(kind="documento", date="2026", examined=False)
         self.assertEqual(validate(d), [])
 
     def test_figures_not_in_descriptive_fields(self):
@@ -144,6 +144,8 @@ class ValidateConcept(unittest.TestCase):
         d = sample(); d["requirements"][0]["acceptance_criteria"].update(threshold=30)
         self.bad(d, "richiede l'unità")
         d["requirements"][0]["acceptance_criteria"].update(unit="% di riduzione")
+        self.bad(d, "threshold_source")
+        d["requirements"][0]["acceptance_criteria"].update(threshold_source="Messaggio dell'utente del 2026-03-02")
         self.assertEqual(validate(d), [])
 
     def test_criterion_is_proposal(self):
@@ -225,7 +227,7 @@ class ValidateConcept(unittest.TestCase):
              "gaps": ["Esigenze e documenti"], "pending_decisions": ["Fornire soggetto, perimetro e documenti"]}
         self.assertEqual(validate(d), [])
         d["outcome"] = "PARZIALE"
-        self.bad(d, "senza dati registrati l'esito è BLOCCATO_DA_DATI")
+        self.bad(d, "senza risultati l'esito è BLOCCATO_DA_DATI")
         d["outcome"] = "BLOCCATO_DA_FONTI"
         self.bad(d, "BLOCCATO_DA_DATI")
 
@@ -267,6 +269,90 @@ class ValidateConcept(unittest.TestCase):
 
     def test_non_json_root_rejected(self):
         self.assertEqual(validate([]), ["radice: deve essere un oggetto"])
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def test_completo_needs_verified_figures_and_no_gaps(self):
+        d = complete(); self.assertEqual(validate(d), [])
+        d["gaps"] = ["Dato aperto"]
+        self.bad(d, "lacune aperte")
+        d = complete(); d["figures"][0]["status"] = "DICHIARATO"
+        d["figures"][0]["evidence"] = [proof("Messaggio utente 2026-03-02", "2026-03-02", kind="dichiarazione")]
+        self.bad(d, "richiede cifre VERIFICATO")
+
+
+    # Tema 3: affermazioni di terzi e cifre a parole non diventano cifre né soglie
+    def third_party(self):
+        return {"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02",
+                "examined": True, "third_party": "capoturno"}
+
+    def test_third_party_claim_is_not_a_figure(self):
+        d = sample(); f = d["figures"][1]
+        f.update(description="Riduzione dei tempi secondo il capoturno", status="DICHIARATO", value=50, unit="%",
+                 source="Capoturno, riferito dall'utente", date="2026-03-02", reason=None, evidence=[self.third_party()])
+        self.bad(d, "un'affermazione di terzi riferita dall'utente non diventa una cifra")
+        f.update(value=None, unit=None, reason="Effetto riferito a parole dal capoturno, non misurato")
+        self.assertEqual(validate(d), [])
+        f["evidence"][0]["third_party"] = ""
+        self.bad(d, "third_party")
+
+    def test_verbal_quantity_is_not_a_figure(self):
+        d = sample(); f = d["figures"][1]
+        f.update(description="Dimezzamento dei tempi con il carrello", status="DICHIARATO", value=50, unit="%",
+                 source="Messaggio dell'utente", date="2026-03-02", reason=None,
+                 evidence=[{"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02", "examined": True}])
+        self.bad(d, "espressa a parole")
+
+    def test_threshold_from_verbal_claim_rejected(self):
+        d = sample(); c = d["experiments"][0]["acceptance_criteria"]
+        c.update(threshold=50, unit="%", threshold_source="Il capoturno dice che dimezziamo i tempi")
+        self.bad(d, "una quantità espressa a parole non fissa una soglia")
+        c.update(threshold=None, unit=None, threshold_source=None)
+        self.assertEqual(validate(d), [])
+
+    def test_user_hypothesis_is_ipotesi_not_dichiarato(self):
+        d = sample(); h = d["hypotheses"][0]
+        h.update(origin="dichiarata_dall_utente", status="DICHIARATO", evidence=[self.third_party()])
+        self.bad(d, "sono IPOTESI (o DA_CONFERMARE) con verifica, non DICHIARATO")
+        h["status"] = "IPOTESI"
+        self.assertEqual(validate(d), [])
+
+
+    # Tema 4: cifra non fornita MANCANTE; conflict_note anche nelle valutazioni
+    def test_missing_figure(self):
+        d = sample(); self.assertEqual(d["figures"][1]["status"], "MANCANTE")
+        d["figures"][1]["value"] = 3000
+        self.bad(d, "una cifra MANCANTE ha value null")
+
+    def test_assessment_conflict_needs_note(self):
+        d = sample(); x = assess(alt(d, "ALT-02"), "costi")
+        x.update(status="CONFLITTO_FONTI", reason="Preventivi discordanti", note=None,
+                 evidence=[proof("Preventivo A", "2026-02-10"), proof("Preventivo B", "2026-02-24")])
+        self.bad(d, "conflict_note")
+        x["conflict_note"] = "I due preventivi riportano importi diversi per lo stesso kit"
+        self.assertEqual(validate(d), [])
+
+
+    # Tema 9: origine delle alternative, niente segnaposto, esperimenti collegati all'alternativa
+    def test_alternative_origin(self):
+        d = sample(); alt(d, "ALT-02")["origin"] = None
+        self.bad(d, "ALT-02.origin")
+        d = sample(); alt(d, "ALT-02")["origin"] = "dedotta"
+        self.bad(d, "ALT-02.origin")
+        d = sample(); alt(d, "ALT-02")["origin"] = "dichiarata_dall_utente"
+        self.assertEqual(validate(d), [])
+
+    def test_placeholder_alternative_rejected(self):
+        d = sample(); alt(d, "ALT-02")["description"] = "Concetto in corso di definizione, contenuto non descritto"
+        self.bad(d, "alternativa segnaposto")
+
+    def test_experiment_must_test_the_alternative(self):
+        d = sample(); d["experiments"][0]["alternative_refs"] = []
+        self.bad(d, "non verifica questa alternativa")
+        d = sample(); d["experiments"][0]["alternative_refs"] = ["ALT-09"]
+        self.bad(d, "ALT-09 non esiste")
+        d = sample(); d["experiments"][0]["alternative_refs"] = ["ALT-02", "ALT-01"]
+        self.assertEqual(validate(d), [])
 
 
 if __name__ == "__main__":

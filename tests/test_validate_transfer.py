@@ -27,7 +27,9 @@ def complete():
     """Scheda COMPLETO valida: tecnologia, maturità e fabbisogni noti, modalità senza dati aperti."""
     d = sample()
     d["outcome"] = "COMPLETO"; d.pop("outcome_reason")
-    d["technology"]["maturity"].update(status="VERIFICATO", evidence=[proof("Rapporto di prova demo")], reason=None)
+    d["technology"]["maturity"].update(status="DICHIARATO", level_label="TRL 5", declared_stage=None,
+                                       scale_name="Scala TRL indicata nel rapporto demo", scale_version=None, scale_source=None,
+                                       evidence=[proof("Rapporto di prova demo")], reason="Livello riportato dal rapporto di prova")
     d["needs"][0].update(status="VERIFICATO", evidence=[proof("Documento fabbisogni demo")])
     for o in d["options"]:
         o.update(status="DICHIARATO", summary=f"Sintesi {o['mode']}", reason=None, gaps=["Documento che confermi la dichiarazione"], prerequisites=[],
@@ -97,15 +99,33 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "FAB-01.origin")
 
     def test_maturity_level_needs_scale_and_proof(self):
-        d = sample(); d["technology"]["maturity"]["scale"] = None
+        d = complete(); d["technology"]["maturity"]["scale_name"] = None
         self.bad(d, "richiede la scala")
-        d = sample(); d["technology"]["maturity"].update(status="IPOTESI")
+        d = complete(); d["technology"]["maturity"].update(status="IPOTESI")
         self.bad(d, "un livello solo con stato VERIFICATO")
-        d = sample(); d["technology"]["maturity"].update(status="VERIFICATO")
-        self.bad(d, "VERIFICATO richiede")
-        d = sample(); d["technology"]["maturity"].update(status="MANCANTE", level_label=None, scale=None, evidence=[], reason="Nessun dato")
+        d = sample(); d["technology"]["maturity"].update(status="MANCANTE", declared_stage=None, evidence=[], reason="Nessun dato")
         d["technology"]["gaps"] = ["Prova di maturità"]
         self.assertEqual(validate(d), [])
+
+    # Tema 7 e tema 2 (TS 02): livello riportato = DICHIARATO; VERIFICATO solo con scheda TR; stadio senza scala
+    def test_reported_level_is_declared_verified_needs_readiness_sheet(self):
+        d = complete(); m = d["technology"]["maturity"]
+        m["status"] = "VERIFICATO"
+        self.bad(d, "VERIFICATO solo con livello, scala completa")
+        m.update(scale_name="Scala TRL dell'organizzazione demo", scale_version="2.0", scale_source="Documento interno demo")
+        self.bad(d, "readiness_ref")
+        m["readiness_ref"] = "Scheda innovation-technology-readiness del 2026-03-01, TRL-01"
+        self.assertEqual(validate(d), [])
+        m["scale"] = "Scala TRL"
+        self.bad(d, "sostituito da scale_name")
+
+    def test_declared_stage_without_scale(self):
+        d = sample(); m = d["technology"]["maturity"]
+        self.assertIsNone(m["level_label"]); self.assertEqual(m["status"], "DICHIARATO")
+        m["declared_stage"] = None
+        self.bad(d, "lo stadio riferito in declared_stage")
+        d = sample(); d["technology"]["maturity"]["status"] = "MANCANTE"
+        self.bad(d, "MANCANTE solo senza alcuna informazione")
 
     def test_conflitto_fonti_two_distinct_documents(self):
         d = sample(); o = opt(d, "acquisto")
@@ -137,7 +157,7 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "gaps")
 
     def test_partial_dates_only_for_unexamined(self):
-        d = sample(); d["needs"][0]["evidence"][0].update(date="2026-03", examined=False)
+        d = sample(); d["needs"][0]["evidence"][0].update(kind="documento", date="2026-03", examined=False)
         self.assertEqual(validate(d), [])
         d["needs"][0]["evidence"][0].update(examined=True)
         self.bad(d, "AAAA-MM o AAAA solo per una fonte citata")
@@ -243,6 +263,11 @@ class ValidateTransfer(unittest.TestCase):
         d["outcome"] = "BLOCCATO_DA_FONTI"; d["outcome_reason"] = "Scheda tecnica citata ma non fornita"
         d["technology"].update(status="NON_VERIFICABILE", reason="Documento citato, non fornito",
                                evidence=[proof("Scheda tecnica citata dall'utente", None, examined=False)])
+        # precedenza: senza fabbisogni (dato che l'utente può dare) l'esito è BLOCCATO_DA_DATI
+        self.bad(d, "senza risultati l'esito è BLOCCATO_DA_DATI")
+        d["needs"] = [{"id": "FAB-01", "statement": "Fabbisogno descritto nella richiesta del reparto citata",
+                       "origin": "da_documento", "status": "NON_VERIFICABILE",
+                       "evidence": [proof("Richiesta del reparto citata dall'utente", None, examined=False)]}]
         self.assertEqual(validate(d), [])
         d["outcome"] = "BLOCCATO_DA_DATI"
         self.bad(d, "BLOCCATO_DA_FONTI")
@@ -258,7 +283,7 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "soggetto ignoto")
         d = complete(); d["technology"]["maturity"].update(status="DICHIARATO", evidence=[proof("Messaggio", kind="dichiarazione")])
         self.assertEqual(validate(d), [])
-        d["technology"]["maturity"].update(level_label=None, scale=None, status="MANCANTE", evidence=[], reason="Nessun dato")
+        d["technology"]["maturity"].update(level_label=None, scale_name=None, status="MANCANTE", evidence=[], reason="Nessun dato")
         self.bad(d, "maturità assente")
         d = complete(); d["needs"][0]["status"] = "DA_CONFERMARE"
         self.bad(d, "fabbisogni assenti o non VERIFICATO/DICHIARATO")
@@ -273,6 +298,69 @@ class ValidateTransfer(unittest.TestCase):
 
     def test_non_json_root_rejected(self):
         self.assertEqual(validate([]), ["radice: deve essere un oggetto"])
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def test_completo_facts_verified_and_prerequisites_closed(self):
+        d = complete(); d["technology"].update(status="DICHIARATO",
+                                                evidence=[proof("Messaggio utente 2026-03-02", "2026-03-02", kind="dichiarazione")])
+        self.bad(d, "richiede la tecnologia VERIFICATO")
+        d = complete(); d["gaps"] = ["Costi di esercizio"]
+        self.bad(d, "lacune aperte")
+        d = complete(); o = opt(d, "sviluppo_interno")
+        o["prerequisites"] = [{"id": "PRE-01", "statement": "Competenze interne", "origin": "ipotesi_analisi",
+                               "status": "DA_CONFERMARE", "evidence": [], "verification_refs": ["VER-01"]}]
+        d["verification_activities"] = [{"id": "VER-01", "description": "Ricognizione delle competenze", "method": None,
+                                         "sample": None, "baseline": None, "acceptance_criteria": None,
+                                         "target_refs": ["PRE-01"], "option_ref": o["id"], "status": "PROPOSTA"}]
+        self.bad(d, "prerequisiti MANCANTE, DA_CONFERMARE")
+        o["prerequisites"][0]["status"] = "IPOTESI"
+        self.assertEqual(validate(d), [])
+
+
+    # Tema 3: disponibilità riferita da terzi: testo DICHIARATO, prerequisito DA_CONFERMARE con verifica
+    def test_third_party_exclusivity(self):
+        d = sample(); o = opt(d, "licenza")
+        tp = {"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02",
+              "examined": True, "third_party": "responsabile R&S"}
+        o.update(status="DICHIARATO", summary="Il responsabile R&S riferisce che il fornitore offrirebbe l'esclusiva",
+                 reason=None, evidence=[tp],
+                 prerequisites=[{"id": "PRE-09", "statement": "Il fornitore concede l'esclusiva", "origin": "dichiarata_dall_utente",
+                                 "status": "DA_CONFERMARE", "evidence": [tp], "verification_refs": ["VER-01"]}])
+        self.assertEqual(validate(d), [])
+        o["prerequisites"][0]["status"] = "VERIFICATO"
+        self.bad(d, "VERIFICATO richiede una fonte esaminata")
+        o["prerequisites"][0]["status"] = "DA_CONFERMARE"
+        o["figures"] = [{"id": "FIG-09", "description": "Canone dell'esclusiva secondo il responsabile R&S", "status": "DICHIARATO",
+                         "value": 10000, "unit": "euro/anno", "source": "Responsabile R&S", "date": "2026-03-02",
+                         "reason": None, "evidence": [tp]}]
+        self.bad(d, "non diventa una cifra")
+
+    def test_threshold_needs_source(self):
+        d = sample(); d["verification_activities"][0]["acceptance_criteria"] = {
+            "text": "Competenze sufficienti", "metric": "Persone formate", "threshold": 2, "unit": "persone", "status": "PROPOSTA"}
+        self.bad(d, "threshold_source")
+        d["verification_activities"][0]["acceptance_criteria"]["threshold_source"] = "Messaggio dell'utente del 2026-03-02"
+        self.assertEqual(validate(d), [])
+
+
+    # Tema 9: una modalità MANCANTE non porta voci dell'analisi
+    def test_missing_mode_without_analysis_items(self):
+        d = sample()
+        o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        pre = {"id": "PRE-09", "statement": "Disponibilità di un fornitore da accertare", "origin": "ipotesi_analisi",
+               "status": "IPOTESI", "evidence": [], "verification_refs": ["VER-01"]}
+        o["prerequisites"] = [pre]
+        self.bad(d, "con la modalità MANCANTE solo reason, gaps e sources_to_consult")
+        d = sample(); o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        o["risks"] = [{"id": "RSK-09", "statement": "Dipendenza da un unico fornitore", "origin": "ipotesi_analisi",
+                       "status": "IPOTESI", "evidence": [], "mitigation_proposal": None}]
+        self.bad(d, "nessuna voce dell'analisi")
+        d = sample(); o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        o["risks"] = [{"id": "RSK-09", "statement": "Dipendenza da un unico fornitore", "origin": "dichiarata_dall_utente",
+                       "status": "DICHIARATO", "mitigation_proposal": None,
+                       "evidence": [{"ref": "Messaggio utente", "kind": "dichiarazione", "date": "2026-03-02", "examined": True}]}]
+        self.assertEqual(validate(d), [])
 
 
 if __name__ == "__main__":

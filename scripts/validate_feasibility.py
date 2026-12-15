@@ -23,160 +23,25 @@ Regole principali:
   per ogni dimensione applicabile; il giudizio resta PROPOSTA salvo approvazione documentata;
 - nessuna garanzia, attestazione di conformità, parere legale o finanziario, ROI/punteggi calcolati.
 """
-import json
+import os
 import re
 import sys
-from datetime import date
 
-STATUSES = (
-    "VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI",
-    "IPOTESI", "PROPOSTA", "DECISIONE_APPROVATA", "MANCANTE", "NON_APPLICABILE",
-)
-OUTCOMES = ("COMPLETO", "PARZIALE", "BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from innovation_common import *  # noqa: E402,F401,F403  (modulo comune: references/innovation-contract.md)
+from innovation_common import IDS as _COMMON_IDS  # noqa: E402
+
 DIMENSIONS = ("tecnica", "organizzativa", "economica", "normativa")
 DIM_STATUSES = ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI",
                 "IPOTESI", "MANCANTE", "NON_APPLICABILE")
-ITEM_STATUSES = ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "IPOTESI")
-REGISTRABLE = ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "IPOTESI")
-VER_STATUSES = ("PROPOSTA", "DECISIONE_APPROVATA")
 STATUS_MSG = "uno tra " + ", ".join(STATUSES)
-OUTCOME_MSG = "uno tra " + ", ".join(OUTCOMES)
 ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
-EVIDENCE_KINDS = {"documento", "misura", "intervista", "dichiarazione"}
 STAGES = {"prototipo", "pilota", "industrializzazione"}
 JUDGEMENTS = {"fattibile", "fattibile_con_condizioni", "non_fattibile"}
-FORBIDDEN_KEYS = {
-    "garanzia", "guarantee", "guaranteed", "esito_garantito", "fattibilita_garantita", "fattibile_certo",
-    "parere_legale", "legal_opinion", "consulenza_legale", "consulenza_finanziaria", "financial_advice",
-    "conformita_attestata", "compliance_attested", "attestazione_conformita",
-    "success_probability", "probabilita_successo", "roi", "npv", "van", "tir", "irr",
-    "punteggio", "score", "ranking", "priorita", "priority",
-    "result", "results", "risultato", "risultati", "esito_prova", "test_result",
-}
-PLACEHOLDERS = {
-    "n/d", "nd", "n.d.", "n/a", "na", "n.a.", "tbd", "tbc", "todo", "da definire", "da stabilire",
-    "non disponibile", "non noto", "sconosciuto", "ignoto", "unknown", "-", "--", "?", "??", "???",
-    "xxx", "...",
-}
-# Segnaposto solo se è l'INTERO valore del campo: «non fornita» è rifiutato, «non fornita la data di
-# collaudo» (frase descrittiva) è ammesso.
-VAGUE_RE = re.compile(
-    r"(?:non\s+(?:indicat|fornit|specificat|not|dichiarat|disponibil)[oaie]|sconosciut[oaie]|ignot[oaie]"
-    r"|da\s+definire|da\s+stabilire|n\.?\s?/?\s?d\.?|tbd|tbc)[\s.!;:]*",
-    re.IGNORECASE)
-MONTH_RE = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")
-IDS = {"dim": re.compile(r"^DIM-\d{2,}$"), "fig": re.compile(r"^FIG-\d{2,}$"),
+IDS = dict(_COMMON_IDS)
+IDS.update({"dim": re.compile(r"^DIM-\d{2,}$"), "fig": re.compile(r"^FIG-\d{2,}$"),
        "rsk": re.compile(r"^RSK-\d{2,}$"), "ipo": re.compile(r"^IPO-\d{2,}$"),
-       "ver": re.compile(r"^VER-\d{2,}$")}
-
-
-def _iso(v):
-    try:
-        date.fromisoformat(v)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
-def _month(v):
-    """Data parziale AAAA-MM: ammessa solo per fonti citate e non esaminate."""
-    return isinstance(v, str) and bool(MONTH_RE.match(v))
-
-
-def _is_vague(v):
-    return isinstance(v, str) and VAGUE_RE.fullmatch(v.strip()) is not None
-
-
-def _text(v):
-    return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS \
-        and not _is_vague(v)
-
-
-def _num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
-def _null_or_text(pfx, obj, fields, errors):
-    for f in fields:
-        v = obj.get(f)
-        if v is not None and not _text(v):
-            errors.append(f"{pfx}.{f}: testo oppure null se non fornito (non un segnaposto)")
-
-
-def _evidence(tag, evidence, errors):
-    """Restituisce (evidenze valide, prove). Prova = non dichiarazione, esaminata, datata."""
-    if not isinstance(evidence, list):
-        errors.append(f"{tag}.evidence: deve essere un elenco")
-        return [], []
-    valid = []
-    for e in evidence:
-        if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in EVIDENCE_KINDS:
-            errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(EVIDENCE_KINDS)}")
-            continue
-        if e.get("date") is not None and not _iso(e.get("date")) \
-                and not (e.get("examined") is False and _month(e.get("date"))):
-            errors.append(f"{tag}.evidence: data ISO (AAAA-MM-GG) oppure null se non nota; AAAA-MM solo per una fonte citata e non esaminata (examined false)")
-        if not isinstance(e.get("examined"), bool):
-            errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
-        if e.get("value") is not None and not _num(e.get("value")):
-            errors.append(f"{tag}.evidence: value numero oppure null")
-        valid.append(e)
-    proofs = [e for e in valid if e["kind"] != "dichiarazione" and e.get("examined") is True and _iso(e.get("date"))]
-    return valid, proofs
-
-
-def _documentary(valid_ev):
-    """Fonti documentali distinte ed esaminate (una fonte solo citata non basta per un conflitto)."""
-    return {e["ref"] for e in valid_ev if e["kind"] != "dichiarazione" and e.get("examined") is True}
-
-
-def _common_status(tag, status, valid_ev, proofs, note, errors, allowed):
-    if status not in allowed:
-        errors.append(f"{tag}.status: uno tra {', '.join(allowed)}")
-        return
-    if status == "DICHIARATO" and not valid_ev:
-        errors.append(f"{tag}: DICHIARATO richiede il riferimento (messaggio e data) tra le evidenze")
-    if status == "VERIFICATO" and not proofs:
-        errors.append(f"{tag}: VERIFICATO richiede una fonte esaminata e datata (documento, misura o intervista con examined true e data); una dichiarazione in chat non basta")
-    if status == "CONFLITTO_FONTI":
-        if len(_documentary(valid_ev)) < 2:
-            errors.append(f"{tag}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte ed esaminate (examined true; una dichiarazione o un documento solo citato non contano): se i documenti sono solo citati usare DA_CONFERMARE con le due cifre in evidence[].value (examined false) e valore null")
-        if not _text(note):
-            errors.append(f"{tag}.conflict_note: descrivere la discordanza tra le fonti")
-
-
-def _figure(tag, f, errors):
-    if not isinstance(f, dict):
-        errors.append(f"{tag}: deve essere un oggetto")
-        return None
-    status = f.get("status")
-    valid_ev, proofs = _evidence(tag, f.get("evidence", []), errors)
-    if not _text(f.get("description")):
-        errors.append(f"{tag}.description: richiesta")
-    _common_status(tag, status, valid_ev, proofs, f.get("conflict_note"), errors, ITEM_STATUSES)
-    _null_or_text(tag, f, ("unit", "source", "reason"), errors)
-    if f.get("date") is not None and not _iso(f.get("date")) \
-            and not (status != "VERIFICATO" and _month(f.get("date"))):
-        errors.append(f"{tag}.date: data ISO oppure null (AAAA-MM ammesso solo per cifre non VERIFICATO riferite a una fonte citata)")
-    val = f.get("value")
-    if status == "CONFLITTO_FONTI" and val is not None:
-        errors.append(f"{tag}.value: con CONFLITTO_FONTI il valore è null (non si sceglie né si fa la media); i valori stanno nelle evidenze")
-    if val is None:
-        if not _text(f.get("reason")):
-            errors.append(f"{tag}.reason: motivo richiesto quando il valore è null")
-    elif not _num(val):
-        errors.append(f"{tag}.value: numero oppure null se non fornito")
-    else:
-        cited_only = status == "DICHIARATO" and not proofs and any(
-            e["kind"] != "dichiarazione" and e.get("examined") is False for e in valid_ev)
-        if cited_only:
-            if not _text(f.get("source")):
-                errors.append(f"{tag}: un valore riferito richiede source (la fonte citata)")
-        elif not (_text(f.get("unit")) and _text(f.get("source")) and _iso(f.get("date"))):
-            errors.append(f"{tag}: un valore richiede unit, source e date (unit e date possono essere null solo con stato DICHIARATO e fonte citata non esaminata, examined false)")
-        if val == 0 and not proofs:
-            errors.append(f"{tag}.value: 0 ammesso solo come misura con fonte esaminata e datata; un dato mancante è null")
-    return status
+       "ver": re.compile(r"^VER-\d{2,}$")})
 
 
 def _items(dim, key, kind, prefix, seen, ver_ids, errors, statuses_out):
@@ -210,6 +75,8 @@ def _items(dim, key, kind, prefix, seen, ver_ids, errors, statuses_out):
                 and status in ("DICHIARATO", "IPOTESI", "DA_CONFERMARE") and not valid_ev:
             errors.append(f"{tag}.evidence: elemento dichiarato dall'utente senza il riferimento alla dichiarazione")
         _null_or_text(tag, it, ("mitigation_proposal",), errors)
+        if kind == "ipo" and status == "DICHIARATO":
+            errors.append(f"{tag}.status: un'ipotesi o un effetto atteso riferiti dall'utente o da terzi sono IPOTESI (o DA_CONFERMARE) con verifica, non DICHIARATO")
         if kind == "ipo":
             refs = it.get("verification_refs")
             if status in ("IPOTESI", "DA_CONFERMARE"):
@@ -275,6 +142,8 @@ def _dimension(dim, seen, ver_ids, errors, flags):
     _items(dim, "hypotheses", "ipo", "IPO", seen, ver_ids, errors, ipo)
     if status == "NON_APPLICABILE" and (figs or dim.get("risks") or dim.get("hypotheses")):
         errors.append(f"{tag}: NON_APPLICABILE non ammette cifre, rischi o ipotesi")
+    if any(s != "VERIFICATO" for s in fig_statuses):
+        flags["unverified_figure"] = True
     for s in fig_statuses + rsk:
         if s in ("MANCANTE", "DA_CONFERMARE", "CONFLITTO_FONTI", "NON_VERIFICABILE"):
             flags["open_item"] = True
@@ -290,22 +159,13 @@ def _dimension(dim, seen, ver_ids, errors, flags):
     return status, proofs
 
 
-def _walk(node, path, errors):
-    if isinstance(node, dict):
-        for k, v in node.items():
-            if k in FORBIDDEN_KEYS:
-                errors.append(f"{path}.{k}: campo non ammesso (nessuna garanzia, attestazione, parere, punteggio o risultato inventato)")
-            _walk(v, f"{path}.{k}", errors)
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            _walk(v, f"{path}[{i}]", errors)
-
-
 def validate(doc):
     errors = []
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors)
+    n_refused = _common_sections(doc, errors)
+    minimal = _minimal_refusal(doc, n_refused)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
@@ -362,11 +222,13 @@ def validate(doc):
     seen, flags = set(), {}
     statuses, proofs_by = {}, {}
     ipo_ids = set()
+    if dims is None and minimal:
+        dims = []
     if not isinstance(dims, list):
         errors.append("dimensions: elenco richiesto con le quattro dimensioni")
         dims = []
     names = [d.get("dimension") for d in dims if isinstance(d, dict)]
-    for nm in DIMENSIONS:
+    for nm in (DIMENSIONS if not (minimal and not dims) else ()):
         if nm not in names:
             errors.append(f"dimensions: manca la dimensione {nm} (se non applicabile: stato NON_APPLICABILE con motivo)")
     for nm in set(names):
@@ -405,13 +267,12 @@ def validate(doc):
     else:
         if outcome != "COMPLETO" and not _text(doc.get("outcome_reason")):
             errors.append("outcome_reason: motivo richiesto per un esito non COMPLETO")
-        if outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and registrable:
-            errors.append("outcome: un esito BLOCCATO non è ammesso se almeno una dimensione ha dati registrati (VERIFICATO, DICHIARATO, DA_CONFERMARE, IPOTESI): usare PARZIALE")
-        if not registrable and len(statuses) == 4:
-            need_src = any(s in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for s in statuses.values())
-            want = "BLOCCATO_DA_FONTI" if need_src else "BLOCCATO_DA_DATI"
-            if outcome in OUTCOMES and outcome != want:
-                errors.append(f"outcome: senza dimensioni con dati registrati l'esito è {want}")
+        if minimal and not dims:
+            _outcome_precedence(outcome, errors, False, True, False)
+        if len(statuses) == 4:
+            data_missing = any(st == "MANCANTE" for st in statuses.values())
+            source_block = any(st in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for st in statuses.values())
+            _outcome_precedence(outcome, errors, bool(registrable), data_missing, source_block)
         if outcome == "COMPLETO":
             if scope is None:
                 errors.append("outcome COMPLETO incompatibile con perimetro ignoto (context.scope null)")
@@ -426,6 +287,8 @@ def validate(doc):
                 errors.append("outcome COMPLETO incompatibile con fonti non esaminate (evidenza examined false)")
             if flags.get("null_value"):
                 errors.append("outcome COMPLETO incompatibile con cifre essenziali null")
+            if flags.get("unverified_figure"):
+                errors.append("outcome COMPLETO richiede cifre VERIFICATO (i fatti richiedono una fonte esaminata e datata)")
             if flags.get("open_item"):
                 errors.append("outcome COMPLETO incompatibile con cifre o rischi MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI")
     if subject is None and registrable and scope is None:
@@ -470,20 +333,7 @@ def validate(doc):
 
 
 def main(argv):
-    if len(argv) != 2:
-        print("uso: validate_feasibility.py <scheda.json>", file=sys.stderr)
-        return 2
-    try:
-        with open(argv[1], encoding="utf-8") as fh:
-            doc = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"FAIL: {exc}")
-        return 1
-    errors = validate(doc)
-    for e in errors:
-        print("ERRORE:", e)
-    print("PASS" if not errors else f"FAIL: {len(errors)} errori")
-    return 1 if errors else 0
+    return _run(argv, "validate_feasibility.py", validate)
 
 
 if __name__ == "__main__":
