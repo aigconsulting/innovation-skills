@@ -21,6 +21,17 @@ jobs:
         run: python3 scripts/validate_concept.py innovation-concept-designer/references/example-concept.json
       - name: Validazione della scheda di esempio (trasferimento)
         run: python3 scripts/validate_transfer.py innovation-transfer-strategist/references/example-transfer.json
+      - name: Validatori da copia isolata (python3 -I, modulo comune)
+        run: |
+          T="$RUNNER_TEMP/iso"
+          mkdir -p "$T"
+          git ls-files -z | xargs -0 cp --parents -t "$T"
+          cd /
+          python3 -I "$T/scripts/validate_readiness.py" "$T/innovation-technology-readiness/references/example-readiness.json"
+          python3 -I "$T/scripts/validate_needs.py" "$T/innovation-needs-assessor/references/example-needs.json"
+          python3 -I "$T/scripts/validate_feasibility.py" "$T/innovation-feasibility-planner/references/example-feasibility.json"
+          python3 -I "$T/scripts/validate_concept.py" "$T/innovation-concept-designer/references/example-concept.json"
+          python3 -I "$T/scripts/validate_transfer.py" "$T/innovation-transfer-strategist/references/example-transfer.json"
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
