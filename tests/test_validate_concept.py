@@ -318,5 +318,20 @@ class ValidateConcept(unittest.TestCase):
         self.assertEqual(validate(d), [])
 
 
+    # Tema 4: cifra non fornita MANCANTE; conflict_note anche nelle valutazioni
+    def test_missing_figure(self):
+        d = sample(); self.assertEqual(d["figures"][1]["status"], "MANCANTE")
+        d["figures"][1]["value"] = 3000
+        self.bad(d, "una cifra MANCANTE ha value null")
+
+    def test_assessment_conflict_needs_note(self):
+        d = sample(); x = assess(alt(d, "ALT-02"), "costi")
+        x.update(status="CONFLITTO_FONTI", reason="Preventivi discordanti", note=None,
+                 evidence=[proof("Preventivo A", "2026-02-10"), proof("Preventivo B", "2026-02-24")])
+        self.bad(d, "conflict_note")
+        x["conflict_note"] = "I due preventivi riportano importi diversi per lo stesso kit"
+        self.assertEqual(validate(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()

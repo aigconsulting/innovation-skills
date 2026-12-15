@@ -113,7 +113,6 @@ def validate(doc):
         tech = {}
     else:
         tech_st, tev, _ = _slot("technology", tech, "description", errors, SLOT_STATUSES)
-        _no_figures("technology", tech, ("description",), errors)
         _gaps("technology", tech, tech_st, errors)
         if any(e.get("examined") is False for e in tev):
             flags["unexamined"] = True
@@ -172,7 +171,6 @@ def validate(doc):
             errors.append(f"{mode}.id: id duplicato")
         opt_ids.add(oid)
         st, ev, _ = _slot(mode, o, "summary", errors, SLOT_STATUSES)
-        _no_figures(mode, o, ("summary",), errors)
         _gaps(mode, o, st, errors)
         opt_st[mode] = st
         opt_by_mode[mode] = o

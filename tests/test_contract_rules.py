@@ -92,7 +92,7 @@ class CommonSections(unittest.TestCase):
             d = load(name); d["refused_requests"] = [dict(REFUSAL, redirect=None)]
             self.check(name, d, "refused_requests[0].redirect")
             d = load(name); d["pending_decisions"] = ["La soluzione migliore è garantita"]
-            self.check(name, d, "conclusione di merito") if name in ("concept", "transfer", "readiness") else None
+            self.check(name, d, "conclusione di merito")
 
     def test_at_most_three_questions(self):
         for name in CASES:
@@ -116,6 +116,27 @@ class CommonSections(unittest.TestCase):
             self.check(name, d, "context.constraints[0].evidence")
             d = load(name); d["discrepancies"] = [{"statement": "", "evidence": [dict(decl)]}]
             self.check(name, d, "discrepancies[0]")
+
+
+class TextRules(unittest.TestCase):
+    """Tema 5: cifre con unità e frasi di merito rifiutate in tutti i testi, non nei riferimenti né nei campi numerici."""
+    check = ContractRules.check
+
+    def test_figures_only_in_numeric_fields(self):
+        for name in CASES:
+            d = load(name); d["outcome_reason"] = "Due preventivi: 46.000 euro e 58.000 euro"
+            self.check(name, d, "nessuna cifra con unità nel testo")
+            d = load(name); d["pending_decisions"] = ["Confermare la manutenzione annua di 3.500 euro"]
+            self.check(name, d, "nessuna cifra con unità nel testo")
+            d = load(name); d["questions"] = ["Il canone di 12.000 euro è ancora valido?"]
+            self.check(name, d, "nessuna cifra con unità nel testo")
+            d = load(name); d["refused_requests"] = [dict(REFUSAL, request="Garantiscimi un risparmio del 30%")]
+            self.check(name, d)
+
+    def test_merit_phrases_in_all_validators(self):
+        for name in CASES:
+            d = load(name); d["outcome_reason"] = "La visione artificiale è sicuramente la soluzione migliore"
+            self.check(name, d, "conclusione di merito")
 
 
 if __name__ == "__main__":

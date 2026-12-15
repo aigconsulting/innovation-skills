@@ -104,13 +104,6 @@ def _null_or_text(pfx, obj, fields, errors):
             errors.append(f"{pfx}.{f}: testo oppure null se non fornito (non un segnaposto)")
 
 
-def _no_figures(pfx, obj, fields, errors):
-    for f in fields:
-        v = obj.get(f)
-        if isinstance(v, str) and FIGURE_IN_TEXT_RE.search(v):
-            errors.append(f"{pfx}.{f}: nessuna cifra con unità nel testo: usare i campi numerici (valore, unità, fonte)")
-
-
 def _ids_list(tag, field, v, kind, errors, required=False):
     """Elenco di ID del tipo indicato (formato); restituisce la lista valida."""
     if v is None or v == []:
@@ -243,9 +236,10 @@ def _figure(tag, f, errors):
     valid_ev, proofs = _evidence(tag, f.get("evidence", []), errors)
     if not _text(f.get("description")):
         errors.append(f"{tag}.description: richiesta")
-    _no_figures(tag, f, ("description",), errors)
-    _common_status(tag, status, valid_ev, proofs, f.get("conflict_note"), errors, ITEM_STATUSES)
+    _common_status(tag, status, valid_ev, proofs, f.get("conflict_note"), errors, ITEM_STATUSES + ("MANCANTE",))
     _null_or_text(tag, f, ("unit", "source", "reason"), errors)
+    if status == "MANCANTE" and (f.get("value") is not None or valid_ev):
+        errors.append(f"{tag}: una cifra MANCANTE ha value null, motivo e nessuna evidenza (dato richiesto e non fornito)")
     if f.get("date") is not None and not _iso(f.get("date")) \
             and not (status != "VERIFICATO" and _partial_date(f.get("date"))):
         errors.append(f"{tag}.date: data ISO oppure null (AAAA-MM o AAAA ammessi solo per cifre non VERIFICATO riferite a una fonte citata)")
@@ -306,7 +300,6 @@ def _criterion(tag, c, errors):
         errors.append(f"{tag}: oggetto (text, metric, threshold, unit, status) oppure null")
         return
     _null_or_text(tag, c, ("text", "metric", "unit"), errors)
-    _no_figures(tag, c, ("text", "metric"), errors)
     if c.get("text") is None and c.get("metric") is None and c.get("threshold") is None:
         errors.append(f"{tag}: criterio vuoto (usare null per l'intero criterio)")
     th = c.get("threshold")
@@ -346,7 +339,6 @@ def _items(items, label, kind, seen, errors, statuses_out, ver_ids=None, flags=N
         status, origin = it.get("status"), it.get("origin")
         if not _text(it.get("statement")):
             errors.append(f"{tag}.statement: richiesto")
-        _no_figures(tag, it, ("statement",), errors)
         if origin not in ORIGINS[kind]:
             errors.append(f"{tag}.origin: uno tra {sorted(ORIGINS[kind])}")
         valid_ev, proofs = _evidence(tag, it.get("evidence", []), errors)
@@ -377,19 +369,31 @@ def _items(items, label, kind, seen, errors, statuses_out, ver_ids=None, flags=N
             extra(tag, it)
 
 
-def _walk(node, path, errors, extra_forbidden=(), extra_text_res=(), extra_text_msg=""):
-    """Chiavi vietate e frasi di merito in tutti i campi di output."""
+# Campi in cui una cifra con unità è ammessa: riferimenti, fonti, unità, date (non sono testi descrittivi).
+FIGURE_FREE_KEYS = {"ref", "source", "unit", "sample_unit", "date", "as_of", "id", "third_party", "threshold_source"}
+
+
+def _walk(node, path, errors, extra_forbidden=(), extra_text_res=(), extra_text_msg="", base_forbidden=None, key=None):
+    """Chiavi vietate, frasi di merito e cifre con unità in tutti i campi testuali di output.
+
+    Esclusa la sezione refused_requests (riporta le parole dell'utente). Le cifre stanno solo nei campi
+    numerici (value, threshold, evidence[].value, sample_size)."""
+    forbidden = FORBIDDEN_KEYS if base_forbidden is None else base_forbidden
     if isinstance(node, dict):
         for k, v in node.items():
             if k == REFUSED_KEY and path == "$":
                 continue  # le richieste rifiutate riportano le parole dell'utente: escluse dalla scansione
-            if k in FORBIDDEN_KEYS or k in extra_forbidden:
+            if k in forbidden or k in extra_forbidden:
                 errors.append(f"{path}.{k}: campo non ammesso (nessuna garanzia, scelta, parere, punteggio, proprietà o risultato inventato)")
-            _walk(v, f"{path}.{k}", errors, extra_forbidden, extra_text_res, extra_text_msg)
+            _walk(v, f"{path}.{k}", errors, extra_forbidden, extra_text_res, extra_text_msg, base_forbidden, k)
     elif isinstance(node, list):
         for i, v in enumerate(node):
-            _walk(v, f"{path}[{i}]", errors, extra_forbidden, extra_text_res, extra_text_msg)
+            _walk(v, f"{path}[{i}]", errors, extra_forbidden, extra_text_res, extra_text_msg, base_forbidden, key)
     elif isinstance(node, str):
+        if key not in FIGURE_FREE_KEYS:
+            m = FIGURE_IN_TEXT_RE.search(node)
+            if m:
+                errors.append(f"{path}: nessuna cifra con unità nel testo («{m.group(0)}»): usare i campi numerici (valore, unità, fonte)")
         m = MERIT_RE.search(node)
         if m:
             errors.append(f"{path}: conclusione di merito, scelta o garanzia non ammessa nei campi di output («{m.group(0)}»): la scheda presenta opzioni e limiti, la decisione spetta all'utente")
@@ -436,7 +440,6 @@ def _activities(acts, label, errors, extra=None):
         if not _text(a.get("description")):
             errors.append(f"{tag}.description: richiesta")
         _null_or_text(tag, a, ("method", "sample", "baseline", "metric"), errors)
-        _no_figures(tag, a, ("description", "method", "sample", "baseline", "metric"), errors)
         _criterion(f"{tag}.acceptance_criteria", a.get("acceptance_criteria"), errors)
         st = a.get("status")
         if st not in VER_STATUSES:
@@ -615,7 +618,7 @@ __all__ = [
     "_text",
     "_num",
     "_null_or_text",
-    "_no_figures",
+    "FIGURE_FREE_KEYS",
     "_ids_list",
     "_check_refs",
     "_partial_date",

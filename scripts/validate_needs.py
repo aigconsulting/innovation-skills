@@ -27,25 +27,16 @@ KINDS = {"esigenza", "opportunita"}
 ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
 EVIDENCE_KINDS = {"documento", "misura", "intervista", "dichiarazione"}
 ALT_KINDS = {"non_intervenire", "soluzione", "altro"}
-FORBIDDEN_KEYS = {
+FORBIDDEN_KEYS_NA = {
     "bisogno_certo", "bisogno_confermato", "certain_need", "need_confirmed", "esigenza_certa",
 }
 SCORING_KEYS = {"priorita", "priority", "punteggio", "score", "ranking", "rank"}
-PLACEHOLDERS = {
-    "n/d", "nd", "n.d.", "n/a", "na", "n.a.", "tbd", "tbc", "todo", "da definire", "da stabilire",
-    "non disponibile", "non noto", "sconosciuto", "unknown", "-", "--", "?", "??", "???", "xxx", "...",
-}
-VAGUE_RE = re.compile(
-    r"non (?:indicat|fornit|specificat|not[oaie]\b|dichiarat|disponibil)|sconosciut|da definire|da stabilire|\bn\.?\s?/?d\.?\b|\btbd\b",
-    re.IGNORECASE)
+# Priorità e punteggi sono ammessi solo con criteri approvati (controllo dedicato): esclusi dalle chiavi vietate comuni.
+NA_FORBIDDEN = (set(FORBIDDEN_KEYS) - SCORING_KEYS - {"scores", "weight", "peso"}) | FORBIDDEN_KEYS_NA
 OBS_STATUSES = ("VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI")
 ID_RE = re.compile(r"^ESI-\d{2,}$")
 OBS_RE = re.compile(r"^OSS-\d{2,}$")
 ALT_RE = re.compile(r"^ALT-\d{2,}$")
-
-
-def _text(v):
-    return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS
 
 
 def _check_value(pfx, base, status, valid_ev, proofs, errors):
@@ -116,36 +107,21 @@ def _observations(obs, errors):
     return plain, conflicts
 
 
-def _walk(node, path, errors):
-    if isinstance(node, dict):
-        for k, v in node.items():
-            if k in FORBIDDEN_KEYS:
-                errors.append(f"{path}.{k}: campo non ammesso (nessun \"bisogno certo\": usare lo stato dalle evidenze)")
-            _walk(v, f"{path}.{k}", errors)
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            _walk(v, f"{path}[{i}]", errors)
-
-
 def validate(doc):
     errors = []
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
-    _walk(doc, "$", errors)
+    _walk(doc, "$", errors, base_forbidden=NA_FORBIDDEN)
     _common_sections(doc, errors)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
         errors.append("context: mancante")
         ctx = {}
-    subject = ctx.get("subject")
-    subject_ok = _text(subject)
-    scope = ctx.get("scope")
-    if scope is not None and not _text(scope):
-        errors.append("context.scope: testo oppure null se non fornito (non un segnaposto)")
+    subject, scope = ctx.get("subject"), ctx.get("scope")
     for fld, v in (("subject", subject), ("scope", scope)):
-        if _text(v) and VAGUE_RE.search(v):
-            errors.append(f"context.{fld}: segnaposto testuale (\"non indicato\" e simili): usare null e scrivere in scope ciò che è noto")
+        if v is not None and not _text(v):
+            errors.append(f"context.{fld}: testo oppure null se non fornito; rifiutato se l'intero valore è un segnaposto (\"non indicato\", \"non fornito\", \"n.d.\", \"da definire\"): una frase descrittiva è ammessa, ciò che è noto va in known_elements")
     if not _iso(ctx.get("as_of")):
         errors.append("context.as_of: data ISO richiesta")
     criteria = ctx.get("criteria", [])
@@ -172,13 +148,6 @@ def validate(doc):
 
     needs = doc.get("needs", [])
     needs_empty = isinstance(needs, list) and not needs
-    if not subject_ok:
-        blocked_empty = outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and needs_empty
-        if subject is None:
-            if not blocked_empty and (not isinstance(needs, list) or scope is None):
-                errors.append("context.subject: richiesto; null ammesso con esito BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI e needs vuoto, oppure con esigenze registrate se il perimetro (context.scope) è noto")
-        else:
-            errors.append("context.subject: testo oppure null se non fornito (non un segnaposto)")
     if not isinstance(needs, list):
         errors.append("needs: elenco richiesto")
         needs = []

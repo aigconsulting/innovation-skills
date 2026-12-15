@@ -96,7 +96,6 @@ def validate(doc):
             errors.append(f"{tag}.kind: uno tra {sorted(ALT_KINDS)}")
         if not _text(a.get("description")):
             errors.append(f"{tag}.description: richiesta")
-        _no_figures(tag, a, ("description",), errors)
         rrefs = _ids_list(tag, "requirement_refs", a.get("requirement_refs"), "req", errors)
         _check_refs(tag, "requirement_refs", rrefs, req_ids, errors)
         if a.get("kind") == "concetto" and not rrefs:
@@ -120,7 +119,6 @@ def validate(doc):
                 continue
             xt = f"{tag}.{x.get('criterion')}"
             st, vev, prf = _slot(xt, x, "note", errors, ASSESS_STATUSES)
-            _no_figures(xt, x, ("note",), errors)
             assess_st.append(st)
             if any(e.get("examined") is False for e in vev):
                 flags["unexamined"] = True

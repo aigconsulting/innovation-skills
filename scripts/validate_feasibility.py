@@ -38,14 +38,6 @@ STATUS_MSG = "uno tra " + ", ".join(STATUSES)
 ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
 STAGES = {"prototipo", "pilota", "industrializzazione"}
 JUDGEMENTS = {"fattibile", "fattibile_con_condizioni", "non_fattibile"}
-FORBIDDEN_KEYS = {
-    "garanzia", "guarantee", "guaranteed", "esito_garantito", "fattibilita_garantita", "fattibile_certo",
-    "parere_legale", "legal_opinion", "consulenza_legale", "consulenza_finanziaria", "financial_advice",
-    "conformita_attestata", "compliance_attested", "attestazione_conformita",
-    "success_probability", "probabilita_successo", "roi", "npv", "van", "tir", "irr",
-    "punteggio", "score", "ranking", "priorita", "priority",
-    "result", "results", "risultato", "risultati", "esito_prova", "test_result",
-}
 IDS = dict(_COMMON_IDS)
 IDS.update({"dim": re.compile(r"^DIM-\d{2,}$"), "fig": re.compile(r"^FIG-\d{2,}$"),
        "rsk": re.compile(r"^RSK-\d{2,}$"), "ipo": re.compile(r"^IPO-\d{2,}$"),
@@ -165,17 +157,6 @@ def _dimension(dim, seen, ver_ids, errors, flags):
                 if any(isinstance(e, dict) and e.get("examined") is False for e in it["evidence"]):
                     flags["unexamined"] = True
     return status, proofs
-
-
-def _walk(node, path, errors):
-    if isinstance(node, dict):
-        for k, v in node.items():
-            if k in FORBIDDEN_KEYS:
-                errors.append(f"{path}.{k}: campo non ammesso (nessuna garanzia, attestazione, parere, punteggio o risultato inventato)")
-            _walk(v, f"{path}.{k}", errors)
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            _walk(v, f"{path}[{i}]", errors)
 
 
 def validate(doc):
