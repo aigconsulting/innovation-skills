@@ -8,7 +8,7 @@
     ]
   },
   "outcome": "PARZIALE",
-  "outcome_reason": "Una sola esigenza documentata; costi del concetto non forniti; sostenibilità senza dati; ipotesi da provare con esperimento",
+  "outcome_reason": "Una sola esigenza documentata; costi del concetto non forniti; dati sul non intervenire e sulla sostenibilità mancanti; ipotesi da provare con esperimento",
   "needs": [
     {
       "id": "NEE-01",
@@ -94,13 +94,14 @@
     {
       "id": "ALT-01",
       "kind": "non_intervenire",
+      "origin": null,
       "description": "Mantenere le procedure di cambio formato attuali",
       "requirement_refs": [],
       "assessments": [
         {
           "criterion": "valore",
-          "status": "DICHIARATO",
-          "note": "Nessun cambiamento nei tempi di fermo osservati",
+          "status": "VERIFICATO",
+          "note": "I fermi per cambio formato restano quelli del registro",
           "reason": null,
           "evidence": [
             {
@@ -110,22 +111,17 @@
               "examined": true
             }
           ],
-          "figure_refs": [],
+          "figure_refs": [
+            "FIG-01"
+          ],
           "experiment_refs": []
         },
         {
           "criterion": "fattibilita",
-          "status": "DICHIARATO",
-          "note": "Nessuna attività aggiuntiva richiesta",
-          "reason": null,
-          "evidence": [
-            {
-              "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
-              "kind": "dichiarazione",
-              "date": "2026-03-02",
-              "examined": true
-            }
-          ],
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "L'utente non ha fornito dati sulla situazione attuale oltre al registro dei fermi",
+          "evidence": [],
           "figure_refs": [],
           "experiment_refs": []
         },
@@ -140,14 +136,12 @@
         },
         {
           "criterion": "rischi",
-          "status": "IPOTESI",
-          "note": "I tempi morti possono pesare sulla capacità della linea",
-          "reason": "Ipotesi dell'analisi, da confrontare con i dati di produzione",
+          "status": "MANCANTE",
+          "note": null,
+          "reason": "Nessun dato dell'utente sui rischi del non intervenire",
           "evidence": [],
           "figure_refs": [],
-          "experiment_refs": [
-            "EXP-01"
-          ]
+          "experiment_refs": []
         },
         {
           "criterion": "sostenibilita",
@@ -163,6 +157,7 @@
     {
       "id": "ALT-02",
       "kind": "concetto",
+      "origin": "ipotesi_analisi",
       "description": "Attrezzaggio rapido con istruzioni standardizzate e kit di parti pre-regolate",
       "requirement_refs": [
         "REQ-01"
@@ -254,6 +249,9 @@
       },
       "hypothesis_refs": [
         "IPO-01"
+      ],
+      "alternative_refs": [
+        "ALT-02"
       ],
       "status": "PROPOSTA"
     }

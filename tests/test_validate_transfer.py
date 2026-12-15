@@ -344,5 +344,24 @@ class ValidateTransfer(unittest.TestCase):
         self.assertEqual(validate(d), [])
 
 
+    # Tema 9: una modalità MANCANTE non porta voci dell'analisi
+    def test_missing_mode_without_analysis_items(self):
+        d = sample()
+        o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        pre = {"id": "PRE-09", "statement": "Disponibilità di un fornitore da accertare", "origin": "ipotesi_analisi",
+               "status": "IPOTESI", "evidence": [], "verification_refs": ["VER-01"]}
+        o["prerequisites"] = [pre]
+        self.bad(d, "con la modalità MANCANTE solo reason, gaps e sources_to_consult")
+        d = sample(); o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        o["risks"] = [{"id": "RSK-09", "statement": "Dipendenza da un unico fornitore", "origin": "ipotesi_analisi",
+                       "status": "IPOTESI", "evidence": [], "mitigation_proposal": None}]
+        self.bad(d, "nessuna voce dell'analisi")
+        d = sample(); o = next(x for x in d["options"] if x["mode"] == "acquisto")
+        o["risks"] = [{"id": "RSK-09", "statement": "Dipendenza da un unico fornitore", "origin": "dichiarata_dall_utente",
+                       "status": "DICHIARATO", "mitigation_proposal": None,
+                       "evidence": [{"ref": "Messaggio utente", "kind": "dichiarazione", "date": "2026-03-02", "examined": True}]}]
+        self.assertEqual(validate(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -222,6 +222,11 @@ def validate(doc):
         _items(o.get("risks", []), f"{mode}.risks", "rsk", seen, errors, risk_st, flags=flags)
         _items(o.get("prerequisites", []), f"{mode}.prerequisites", "pre", seen, errors, pre_st, ver_ids=ver_ids, flags=flags)
         _items(o.get("hypotheses", []), f"{mode}.hypotheses", "ipo", seen, errors, [], ver_ids=ver_ids, flags=flags)
+        if st == "MANCANTE":
+            for k in ("prerequisites", "hypotheses", "risks"):
+                for x in o.get(k, []) if isinstance(o.get(k), list) else []:
+                    if isinstance(x, dict) and x.get("origin") == "ipotesi_analisi":
+                        errors.append(f"{mode}.{k}: con la modalità MANCANTE solo reason, gaps e sources_to_consult; nessuna voce dell'analisi ({x.get('id')})")
         if st == "NON_APPLICABILE" and (o.get("figures") or o.get("risks") or o.get("prerequisites") or o.get("hypotheses")):
             errors.append(f"{mode}: NON_APPLICABILE non ammette cifre, rischi, prerequisiti o ipotesi")
         for k, bucket in (("hypotheses", ipo_ids), ("prerequisites", pre_ids)):

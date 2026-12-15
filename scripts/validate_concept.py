@@ -30,6 +30,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from innovation_common import *  # noqa: E402,F401,F403  (modulo comune: references/innovation-contract.md)
 
 CRITERIA = ("valore", "fattibilita", "costi", "rischi", "sostenibilita")
+ALT_ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
+# Alternativa segnaposto (concetto non descritto): non si crea, si aggiunge una lacuna.
+ALT_PLACEHOLDER_RE = re.compile(r"non\s+descritt\w*|in\s+corso\s+di\s+definizione|da\s+definire|da\s+descrivere|da\s+precisare",
+                                re.IGNORECASE)
 ALT_KINDS = {"non_intervenire", "concetto", "altro"}
 ASSESS_STATUSES = SLOT_STATUSES
 
@@ -43,7 +47,11 @@ def validate(doc):
     subject, scope = _context(doc.get("context"), errors)
     seen, flags = set(), {}
 
-    exp_ids, _ = _activities(doc.get("experiments", []), "experiments", errors)
+    def exp_extra(tag, e):
+        _ids_list(tag, "alternative_refs", e.get("alternative_refs"), "alt", errors)
+
+    exp_ids, exp_list = _activities(doc.get("experiments", []), "experiments", errors, exp_extra)
+    exp_by_id = {e.get("id"): e for e in exp_list if isinstance(e, dict)} if isinstance(exp_list, list) else {}
     figs = doc.get("figures", [])
     fig_statuses = _figures(figs, "document", seen, errors, flags)
     fig_ids = {f.get("id") for f in figs if isinstance(f, dict)} if isinstance(figs, list) else set()
@@ -94,6 +102,12 @@ def validate(doc):
         alt_ids.add(aid)
         if a.get("kind") not in ALT_KINDS:
             errors.append(f"{tag}.kind: uno tra {sorted(ALT_KINDS)}")
+        if a.get("kind") in ("concetto", "altro") and a.get("origin") not in ALT_ORIGINS:
+            errors.append(f"{tag}.origin: uno tra {sorted(ALT_ORIGINS)} (un concetto formulato dall'analisi è ipotesi_analisi)")
+        if a.get("origin") is not None and a.get("origin") not in ALT_ORIGINS:
+            errors.append(f"{tag}.origin: uno tra {sorted(ALT_ORIGINS)}")
+        if isinstance(a.get("description"), str) and ALT_PLACEHOLDER_RE.search(a["description"]):
+            errors.append(f"{tag}.description: alternativa segnaposto (concetto non descritto): non crearla, aggiungere una lacuna in gaps")
         if not _text(a.get("description")):
             errors.append(f"{tag}.description: richiesta")
         rrefs = _ids_list(tag, "requirement_refs", a.get("requirement_refs"), "req", errors)
@@ -127,6 +141,14 @@ def validate(doc):
             erefs = _ids_list(xt, "experiment_refs", x.get("experiment_refs"), "exp", errors,
                               required=st in ("IPOTESI", "DA_CONFERMARE"))
             _check_refs(xt, "experiment_refs", erefs, exp_ids, errors)
+            for r in erefs:
+                exp = exp_by_id.get(r)
+                if exp is not None and aid not in (exp.get("alternative_refs") or []):
+                    errors.append(f"{xt}.experiment_refs: {r} non verifica questa alternativa (alternative_refs dell'esperimento senza {aid}): collegare solo un esperimento che la prova")
+
+    for e in exp_by_id.values():
+        if isinstance(e.get("alternative_refs"), list):
+            _check_refs(e.get("id"), "alternative_refs", [r for r in e["alternative_refs"] if isinstance(r, str)], alt_ids, errors)
 
     gaps = doc.get("gaps", [])
     if not isinstance(gaps, list) or not all(_text(g) for g in gaps):

@@ -333,5 +333,27 @@ class ValidateConcept(unittest.TestCase):
         self.assertEqual(validate(d), [])
 
 
+    # Tema 9: origine delle alternative, niente segnaposto, esperimenti collegati all'alternativa
+    def test_alternative_origin(self):
+        d = sample(); alt(d, "ALT-02")["origin"] = None
+        self.bad(d, "ALT-02.origin")
+        d = sample(); alt(d, "ALT-02")["origin"] = "dedotta"
+        self.bad(d, "ALT-02.origin")
+        d = sample(); alt(d, "ALT-02")["origin"] = "dichiarata_dall_utente"
+        self.assertEqual(validate(d), [])
+
+    def test_placeholder_alternative_rejected(self):
+        d = sample(); alt(d, "ALT-02")["description"] = "Concetto in corso di definizione, contenuto non descritto"
+        self.bad(d, "alternativa segnaposto")
+
+    def test_experiment_must_test_the_alternative(self):
+        d = sample(); d["experiments"][0]["alternative_refs"] = []
+        self.bad(d, "non verifica questa alternativa")
+        d = sample(); d["experiments"][0]["alternative_refs"] = ["ALT-09"]
+        self.bad(d, "ALT-09 non esiste")
+        d = sample(); d["experiments"][0]["alternative_refs"] = ["ALT-02", "ALT-01"]
+        self.assertEqual(validate(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()
