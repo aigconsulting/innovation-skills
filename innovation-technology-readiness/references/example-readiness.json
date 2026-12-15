@@ -78,10 +78,10 @@
           ]
         },
         {
-          "ref": "Dichiarazione del fornitore (dato sintetico)",
+          "ref": "Messaggio dell'utente del 2026-03-01: il fornitore dichiara il livello 6 (dato sintetico)",
           "kind": "dichiarazione",
-          "date": null,
-          "examined": false,
+          "date": "2026-03-01",
+          "examined": true,
           "descriptor": null
         }
       ],

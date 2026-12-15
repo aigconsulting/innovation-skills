@@ -4,7 +4,7 @@ JSON validabile, dalla radice del repository, con `python3 scripts/validate_feas
 
 1. **Contesto**: soggetto (o `null`), perimetro (o `null`), data, obiettivi dichiarati.
 2. **Esito**: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`, con il motivo in una riga (`outcome_reason`, obbligatorio se non `COMPLETO`).
-3. **Dimensioni** (sempre le quattro): per ciascuna `DIM-nn`, stato (sigle del [vocabolario comune](https://github.com/aigconsulting/skills-core/blob/main/status-vocabulary.md)), sintesi, evidenze (riferimento, tipo, data, esaminata sì/no), dati quantitativi (`FIG-nn`), rischi (`RSK-nn`), ipotesi da validare (`IPO-nn`), lacune, categorie di fonte da consultare.
+3. **Dimensioni** (sempre le quattro): per ciascuna `DIM-nn`, stato (sigle del vocabolario comune, elencate nel contratto `references/innovation-contract.md` alla radice del repository), sintesi, evidenze (riferimento, tipo, data, esaminata sì/no), dati quantitativi (`FIG-nn`), rischi (`RSK-nn`), ipotesi da validare (`IPO-nn`), lacune, categorie di fonte da consultare.
 4. **Attività di verifica proposte** (`VER-nn`, `PROPOSTA`): fase (prototipo, pilota, industrializzazione), metodo, campione, baseline, criteri di accettazione proposti, ipotesi collegate.
 5. **Giudizio di fattibilità**: `null` salvo esito `COMPLETO`; sempre `PROPOSTA` di lavoro con le dimensioni su cui si basa.
 6. **Decisioni pendenti**: conferme e approvazioni richieste all'utente.

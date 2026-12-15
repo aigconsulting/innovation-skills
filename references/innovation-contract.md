@@ -1,3 +1,42 @@
 # Contratto innovazione
 
-Scheda minima: ID esigenza, baseline, obiettivo, requisito, alternativa, evidenza, fonte/versione/data, ipotesi, rischio, metrica, criterio di accettazione proposto, esito di prova e stato. Stati: VERIFICATO, DICHIARATO, IPOTESI, PROPOSTA, MANCANTE, NON_APPLICABILE. Non equiparare TRL a readiness commerciale. Per ogni attribuzione TRL specificare scala e prova pertinente; se manca la prova non assegnare livello. Fonti da verificare al momento dell'uso: https://research-and-innovation.ec.europa.eu/ e https://www.iso.org/ (famiglia ISO 56000, senza attestazione di conformità). Caso conserve: confrontare controllo visivo manuale e visione artificiale; misurare falsi scarti, difetti non rilevati e velocità su campioni rappresentativi prima di definire il passaggio a scala produttiva. Nessun risultato inventato. Per criteri di un bando usare i cataloghi funding.
+Regole comuni alle cinque skill del repository (innovation-needs-assessor, innovation-concept-designer, innovation-technology-readiness, innovation-feasibility-planner, innovation-transfer-strategist). Ogni SKILL.md le richiama; i validatori le applicano con il modulo comune `scripts/innovation_common.py`. Dove una SKILL.md aggiunge una regola propria, la regola comune resta valida.
+
+## Stati
+Vocabolario comune di skills-core (commit 63b2779), copiato qui perché la scheda sia leggibile senza rete:
+
+| Stato | Significato |
+|---|---|
+| `VERIFICATO` | Confermato su un testo, una misura o un'intervista esaminati e datati (vedi «Evidenze») |
+| `DICHIARATO` | Fornito dall'utente o dall'organizzazione, con riferimento, non riscontrato |
+| `DA_CONFERMARE` | Non ancora controllato: serve una verifica prima dell'uso |
+| `NON_VERIFICABILE` | Verifica impossibile con ciò che è disponibile (documento citato ma non fornito) |
+| `CONFLITTO_FONTI` | Fonti esaminate in contrasto non risolto: nessuna scelta né media |
+| `IPOTESI` | Assunzione di lavoro, con verifica proposta |
+| `PROPOSTA` | Suggerimento dell'analisi, non approvato |
+| `DECISIONE_APPROVATA` | Scelta approvata dall'utente, con riferimento e data dell'approvazione |
+| `MANCANTE` | Dato richiesto e assente |
+| `NON_APPLICABILE` | Non pertinente, con motivo e riferimento |
+
+Uno stato non si eleva per inferenza; un dato `MANCANTE` non vale zero. Esiti: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI`, `BLOCCATO_DA_FONTI`.
+
+## Evidenze
+Ogni evidenza ha `ref`, `kind`, `date`, `examined` (vero se la skill ne ha letto il testo).
+- **Testo incollato o allegato, esaminato e datato** (`kind` `documento`, `misura` o `intervista` per innovation-technology-readiness anche `prova`): `examined` true, `date` la data del documento, `ref` con titolo e indicazione «testo incollato dall'utente». È `VERIFICATO` **per ciò che quel testo dice**: i dati che l'estratto riporta. I dati che non contiene restano `null` con motivo, oppure `DA_CONFERMARE`; non si completano. Un testo incollato senza data non è una prova: resta `DICHIARATO` (evidenza con `date` null).
+- **Documento citato ma non fornito** (o «ricevuto», «letto» dall'utente ma non incollato): `examined` false, mai `VERIFICATO` e mai contenuto inventato. È `NON_VERIFICABILE`, oppure `DICHIARATO` se l'utente ne riferisce il contenuto (con la fonte citata).
+- **Dichiarazione in chat** (`kind` `dichiarazione`): `examined` true (letta in chat), `date` la data del messaggio (la data della conversazione, `as_of`), `ref` «messaggio dell'utente del AAAA-MM-GG». Porta `DICHIARATO` con questo riferimento; non è mai una prova.
+- Scelte e dichiarazioni dell'organizzazione (obiettivi, esigenze, vincoli, decisioni) possono essere `DICHIARATO` anche in un esito `COMPLETO`; i fatti (misure, costi, prestazioni, risultati di prova, descrizioni tecniche) richiedono `VERIFICATO` per un esito `COMPLETO`.
+- Una stima scritta in un documento esaminato è `VERIFICATO` come stima: la descrizione dice «stima», non la presenta come costo o misura a consuntivo.
+- `CONFLITTO_FONTI` solo con almeno due fonti documentali distinte ed esaminate, `conflict_note` e valore `null` (i valori stanno in `evidence[].value`); se le fonti sono solo citate: `DA_CONFERMARE` con le cifre in `evidence[].value` (`examined` false).
+
+## Date e dati assenti
+- Date `AAAA-MM-GG`. `AAAA-MM` o `AAAA` solo per una fonte citata e non esaminata (`examined` false) e per cifre non `VERIFICATO` che la riportano, se è la data detta dall'utente: non si completa il giorno. Nessuna data calcolata.
+- Un dato non fornito è `null` con motivo (`reason`), mai un segnaposto («non indicato», «n.d.», «TBD», «da definire») né `0`; lo zero è ammesso solo come misura da una fonte esaminata e datata. Un segnaposto è rifiutato solo se è l'intero valore del campo: una frase descrittiva è ammessa.
+- Cifre e soglie solo nei campi numerici (`value`, `threshold`, `evidence[].value`, con unità e fonte), mai nei testi.
+
+## Limiti comuni
+Non equiparare il TRL alla prontezza commerciale; nessun TRL senza scala (nome, versione, fonte) e prove fornite. Nessuna scelta o raccomandazione tra alternative, nessun punteggio o ranking non approvato, nessuna garanzia. Nessuna conclusione su brevettabilità, titolarità o proprietà dei risultati: rinvio testuale a intellectual-property-skills. Nessuna attestazione di conformità (famiglia ISO 56000 compresa). Nessun dato, norma, importo o fonte a memoria. Per criteri di un bando usare i cataloghi funding.
+
+Fonti da consultare al momento dell'uso, senza citarne il contenuto a memoria: https://research-and-innovation.ec.europa.eu/ e https://www.iso.org/ (famiglia ISO 56000, senza attestazione di conformità).
+
+Caso di esempio (conserve): confrontare controllo visivo manuale e visione artificiale; misurare falsi scarti, difetti non rilevati e velocità su campioni rappresentativi prima di definire il passaggio a scala produttiva. Nessun risultato inventato.

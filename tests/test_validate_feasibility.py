@@ -361,10 +361,10 @@ class ValidateFeasibility(unittest.TestCase):
         d["evidence"] = ev
         self.assertEqual(validate(a), [])
         ev[0]["examined"] = True
-        self.bad(a, "AAAA-MM solo per una fonte citata e non esaminata")
+        self.bad(a, "AAAA-MM o AAAA solo per una fonte citata e non esaminata")
         ev[0]["examined"] = False
         d["figures"][0]["status"] = "VERIFICATO"
-        self.bad(a, "AAAA-MM ammesso solo per cifre non VERIFICATO")
+        self.bad(a, "AAAA-MM o AAAA ammessi solo per cifre non VERIFICATO")
         d["figures"][0]["status"] = "DA_CONFERMARE"; d["figures"][0]["date"] = "2026-13"
         self.bad(a, "FIG-02.date")
         a["context"]["as_of"] = "2026-12"

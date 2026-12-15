@@ -137,7 +137,7 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "gaps")
 
     def test_partial_dates_only_for_unexamined(self):
-        d = sample(); d["needs"][0]["evidence"][0].update(date="2026-03", examined=False)
+        d = sample(); d["needs"][0]["evidence"][0].update(kind="documento", date="2026-03", examined=False)
         self.assertEqual(validate(d), [])
         d["needs"][0]["evidence"][0].update(examined=True)
         self.bad(d, "AAAA-MM o AAAA solo per una fonte citata")

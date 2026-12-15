@@ -126,6 +126,8 @@ def validate(doc):
                 errors.append(f"{tag}.evidence: data ISO oppure null se non nota")
             if not isinstance(e.get("examined"), bool):
                 errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
+            if e.get("kind") == "dichiarazione" and (e.get("examined") is not True or not _iso(e.get("date"))):
+                errors.append(f"{tag}.evidence: una dichiarazione in chat ha examined true (letta in chat) e la data del messaggio (AAAA-MM-GG); non è mai una prova")
             lv = e.get("levels")
             if lv is not None and (not isinstance(lv, list) or not all(
                     isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= 9 for x in lv)):

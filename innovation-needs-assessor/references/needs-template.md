@@ -4,7 +4,7 @@ JSON validabile, dalla radice del repository, con `python3 scripts/validate_need
 
 1. **Contesto**: soggetto, perimetro (o `null`), data, obiettivi, criteri approvati dall'utente (ID, testo, fonte).
 2. **Esito**: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`, con il motivo in una riga (`outcome_reason`, obbligatorio se non `COMPLETO`).
-3. **Esigenze**: ID `ESI-nn`, tipo (`esigenza`, `opportunita`), formulazione, origine (`dichiarata_dall_utente` oppure `ipotesi_analisi`), baseline (descrizione, valore, unità, fonte, data; `null` con motivo se non fornita), evidenze (riferimento, tipo, data, esaminata sì/no), stato (sigle del [vocabolario comune](https://github.com/aigconsulting/skills-core/blob/main/status-vocabulary.md)), lacune.
+3. **Esigenze**: ID `ESI-nn`, tipo (`esigenza`, `opportunita`), formulazione, origine (`dichiarata_dall_utente` oppure `ipotesi_analisi`), baseline (descrizione, valore, unità, fonte, data; `null` con motivo se non fornita), evidenze (riferimento, tipo, data, esaminata sì/no), stato (sigle del vocabolario comune, elencate nel contratto `references/innovation-contract.md` alla radice del repository), lacune.
 3 bis. **Osservazioni** (`observations`, opzionale): dati dichiarati senza esigenza (ID `OSS-nn`, stato, valore, unità, fonte, data) e conflitti di fonti senza esigenza (`CONFLITTO_FONTI`, valore `null`, due evidenze con il proprio valore, `conflict_note`).
 4. **Alternative**: sempre inclusa `non intervenire`; soluzioni presunte dall'utente registrate qui.
 5. **Decisioni pendenti**: conferme richieste all'utente, criteri da approvare.

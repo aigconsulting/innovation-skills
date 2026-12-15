@@ -129,11 +129,11 @@ class ValidateConcept(unittest.TestCase):
         self.bad(d, "0 ammesso solo come misura")
 
     def test_partial_dates_only_for_unexamined(self):
-        d = sample(); d["needs"][1]["evidence"][0].update(date="2026-03", examined=False)
+        d = sample(); d["needs"][1]["evidence"][0].update(kind="documento", date="2026-03", examined=False)
         self.assertEqual(validate(d), [])
         d["needs"][1]["evidence"][0].update(examined=True)
         self.bad(d, "AAAA-MM o AAAA solo per una fonte citata")
-        d = sample(); d["needs"][1]["evidence"][0].update(date="2026", examined=False)
+        d = sample(); d["needs"][1]["evidence"][0].update(kind="documento", date="2026", examined=False)
         self.assertEqual(validate(d), [])
 
     def test_figures_not_in_descriptive_fields(self):

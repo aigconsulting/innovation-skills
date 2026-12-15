@@ -129,21 +129,35 @@ def _check_refs(tag, field, refs, existing, errors):
             errors.append(f"{tag}.{field}: {r} non esiste nel documento")
 
 
-def _evidence(tag, evidence, errors):
-    """Restituisce (evidenze valide, prove). Prova = non dichiarazione, esaminata, datata."""
+def _partial_date(v):
+    """AAAA-MM o AAAA: ammesse solo per fonti citate e non esaminate e per cifre non VERIFICATO."""
+    return isinstance(v, str) and bool(MONTH_RE.match(v) or YEAR_RE.match(v))
+
+
+def _evidence(tag, evidence, errors, kinds=None):
+    """Restituisce (evidenze valide, prove). Prova = non dichiarazione, esaminata, datata.
+
+    Convenzioni del contratto comune (references/innovation-contract.md):
+    - testo incollato o allegato, esaminato e datato: examined true e data del documento;
+    - documento citato ma non fornito: examined false (data AAAA-MM o AAAA ammessa se è quella detta);
+    - dichiarazione in chat (kind dichiarazione): examined true (letta in chat) e data del messaggio.
+    """
+    kinds = kinds or EVIDENCE_KINDS
     if not isinstance(evidence, list):
         errors.append(f"{tag}.evidence: deve essere un elenco")
         return [], []
     valid = []
     for e in evidence:
-        if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in EVIDENCE_KINDS:
-            errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(EVIDENCE_KINDS)}")
+        if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in kinds:
+            errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(kinds)}")
             continue
         if e.get("date") is not None and not _iso(e.get("date")) \
-                and not (e.get("examined") is False and (_month(e.get("date")) or (isinstance(e.get("date"), str) and YEAR_RE.match(e["date"])))):
+                and not (e.get("examined") is False and _partial_date(e.get("date"))):
             errors.append(f"{tag}.evidence: data ISO (AAAA-MM-GG) oppure null se non nota; AAAA-MM o AAAA solo per una fonte citata e non esaminata (examined false)")
         if not isinstance(e.get("examined"), bool):
             errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
+        if e.get("kind") == "dichiarazione" and (e.get("examined") is not True or not _iso(e.get("date"))):
+            errors.append(f"{tag}.evidence: una dichiarazione in chat ha examined true (letta in chat) e la data del messaggio (AAAA-MM-GG); non è mai una prova")
         if e.get("value") is not None and not _num(e.get("value")):
             errors.append(f"{tag}.evidence: value numero oppure null")
         valid.append(e)
@@ -221,7 +235,7 @@ def _figure(tag, f, errors):
     _common_status(tag, status, valid_ev, proofs, f.get("conflict_note"), errors, ITEM_STATUSES)
     _null_or_text(tag, f, ("unit", "source", "reason"), errors)
     if f.get("date") is not None and not _iso(f.get("date")) \
-            and not (status != "VERIFICATO" and (_month(f.get("date")) or (isinstance(f.get("date"), str) and YEAR_RE.match(f["date"])))):
+            and not (status != "VERIFICATO" and _partial_date(f.get("date"))):
         errors.append(f"{tag}.date: data ISO oppure null (AAAA-MM o AAAA ammessi solo per cifre non VERIFICATO riferite a una fonte citata)")
     val = f.get("value")
     if status == "CONFLITTO_FONTI" and val is not None:
@@ -477,6 +491,7 @@ __all__ = [
     "_no_figures",
     "_ids_list",
     "_check_refs",
+    "_partial_date",
     "_evidence",
     "_documentary",
     "_approval",

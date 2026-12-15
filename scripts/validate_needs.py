@@ -14,18 +14,15 @@ soggetto e perimetro non contengono segnaposto testuali ("non indicato" ecc.);
 observations: dati dichiarati senza esigenza (stato, valore, unità, fonte), conflitti di fonti strutturati;
 senza esigenze, un dato dichiarato dà BLOCCATO_DA_DATI e un conflitto di fonti BLOCCATO_DA_FONTI.
 """
-import json
+import os
 import re
 import sys
-from datetime import date
 
-STATUSES = (
-    "VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI",
-    "IPOTESI", "PROPOSTA", "DECISIONE_APPROVATA", "MANCANTE", "NON_APPLICABILE",
-)
-OUTCOMES = ("COMPLETO", "PARZIALE", "BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from innovation_common import *  # noqa: E402,F401,F403  (modulo comune: references/innovation-contract.md)
+from innovation_common import _evidence  # noqa: E402,F401
+
 STATUS_MSG = "uno tra " + ", ".join(STATUSES)
-OUTCOME_MSG = "uno tra " + ", ".join(OUTCOMES)
 KINDS = {"esigenza", "opportunita"}
 ORIGINS = {"dichiarata_dall_utente", "ipotesi_analisi"}
 EVIDENCE_KINDS = {"documento", "misura", "intervista", "dichiarazione"}
@@ -47,20 +44,8 @@ OBS_RE = re.compile(r"^OSS-\d{2,}$")
 ALT_RE = re.compile(r"^ALT-\d{2,}$")
 
 
-def _iso(v):
-    try:
-        date.fromisoformat(v)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
 def _text(v):
     return isinstance(v, str) and v.strip() != "" and v.strip().lower() not in PLACEHOLDERS
-
-
-def _num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def _check_value(pfx, base, status, valid_ev, proofs, errors):
@@ -68,8 +53,9 @@ def _check_value(pfx, base, status, valid_ev, proofs, errors):
     for f in ("description", "unit", "source", "reason"):
         if base.get(f) is not None and not _text(base.get(f)):
             errors.append(f"{pfx}.{f}: testo oppure null se non fornito (non un segnaposto)")
-    if base.get("date") is not None and not _iso(base.get("date")):
-        errors.append(f"{pfx}.date: data ISO oppure null")
+    if base.get("date") is not None and not _iso(base.get("date")) \
+            and not (status != "VERIFICATO" and _partial_date(base.get("date"))):
+        errors.append(f"{pfx}.date: data ISO oppure null (AAAA-MM o AAAA ammessi solo per valori non VERIFICATO riferiti a una fonte citata)")
     val = base.get("value")
     if val is None:
         if not _text(base.get("reason")):
@@ -87,27 +73,6 @@ def _check_value(pfx, base, status, valid_ev, proofs, errors):
             errors.append(f"{pfx}: un valore richiede unit, source e date (unit e date possono essere null solo con stato DICHIARATO e fonte citata non esaminata, examined false)")
         if val == 0 and not proofs:
             errors.append(f"{pfx}.value: 0 ammesso solo come misura con fonte esaminata e datata; un dato mancante è null")
-
-
-def _evidence(tag, evidence, errors):
-    if not isinstance(evidence, list):
-        errors.append(f"{tag}.evidence: deve essere un elenco")
-        return [], []
-    valid_ev = []
-    for e in evidence:
-        if not isinstance(e, dict) or not _text(e.get("ref")) or e.get("kind") not in EVIDENCE_KINDS:
-            errors.append(f"{tag}.evidence: ogni voce richiede ref e kind tra {sorted(EVIDENCE_KINDS)}")
-            continue
-        if e.get("date") is not None and not _iso(e.get("date")):
-            errors.append(f"{tag}.evidence: data ISO oppure null se non nota")
-        if not isinstance(e.get("examined"), bool):
-            errors.append(f"{tag}.evidence: examined deve essere true o false (evidenza esaminata o solo citata)")
-        if e.get("value") is not None and not _num(e.get("value")):
-            errors.append(f"{tag}.evidence: value numero oppure null")
-        valid_ev.append(e)
-    proofs = [e for e in valid_ev if e["kind"] != "dichiarazione" and e.get("examined") is True
-              and _iso(e.get("date"))]
-    return valid_ev, proofs
 
 
 def _observations(obs, errors):
@@ -313,20 +278,7 @@ def validate(doc):
 
 
 def main(argv):
-    if len(argv) != 2:
-        print("uso: validate_needs.py <scheda.json>", file=sys.stderr)
-        return 2
-    try:
-        with open(argv[1], encoding="utf-8") as fh:
-            doc = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"FAIL: {exc}")
-        return 1
-    errors = validate(doc)
-    for e in errors:
-        print("ERRORE:", e)
-    print("PASS" if not errors else f"FAIL: {len(errors)} errori")
-    return 1 if errors else 0
+    return _run(argv, "validate_needs.py", validate)
 
 
 if __name__ == "__main__":
