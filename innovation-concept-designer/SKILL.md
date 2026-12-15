@@ -26,11 +26,13 @@ Esempio completo in [example-concept.json](references/example-concept.json).
 - Cifre e soglie nei campi numerici (`value`, `threshold`, con `unit` e fonte), non nei testi descrittivi (`description`, `statement`, `note`, `text`).
 
 ## Esiti
-- `COMPLETO`: solo se soggetto e perimetro sono noti, tutte le esigenze sono `VERIFICATO` o `DICHIARATO`, c'è almeno un requisito e almeno un concetto oltre a `non_intervenire`, nessuna valutazione o cifra è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE` o `CONFLITTO_FONTI`, nessuna cifra ha `value` `null`, nessuna evidenza ha `examined: false`, e il validatore dà PASS. Valutazioni `IPOTESI` con esperimento proposto sono ammesse.
-- `PARZIALE`: esiste almeno un'esigenza registrata (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`) ma restano lacune, fonti non esaminate, conflitti, soggetto o perimetro ignoti.
-- `BLOCCATO_DA_DATI`: nessuna esigenza registrata (nessun dato dall'utente).
-- `BLOCCATO_DA_FONTI`: nessuna esigenza registrata e almeno una esigenza `NON_VERIFICABILE` (documento citato ma non fornito) o `CONFLITTO_FONTI`. Il validatore impone questo esito.
-- Un esito bloccato non è ammesso se esiste un'esigenza registrata; senza esigenze registrate non si derivano requisiti, ipotesi né esperimenti.
+Precedenza comune (vedi [contratto comune](../references/innovation-contract.md)): `BLOCCATO_DA_DATI` quando nessun risultato si può produrre per dati che l'utente può dare; `BLOCCATO_DA_FONTI` quando l'unico ostacolo sono le fonti; `PARZIALE` con almeno un risultato e lacune; `COMPLETO` senza lacune.
+- **Risultato** in questa skill: almeno un'esigenza registrata (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`).
+- `BLOCCATO_DA_DATI`: nessuna esigenza fornita (per esempio solo una richiesta di scelta o di garanzia, rifiutata).
+- `BLOCCATO_DA_FONTI`: nessuna esigenza registrata e le esigenze fornite sono tutte `NON_VERIFICABILE` (documento citato ma non fornito) o `CONFLITTO_FONTI`. Il validatore impone la precedenza.
+- `PARZIALE`: almeno un'esigenza registrata, con lacune (fonti non esaminate, conflitti, cifre `null`, valutazioni aperte, soggetto o perimetro ignoti).
+- `COMPLETO`: solo se soggetto e perimetro sono noti, tutte le esigenze sono `VERIFICATO` o `DICHIARATO`, c'è almeno un requisito e almeno un concetto oltre a `non_intervenire`, nessuna valutazione è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE` o `CONFLITTO_FONTI`, tutte le cifre sono `VERIFICATO` con valore (i fatti richiedono una fonte esaminata), nessuna evidenza ha `examined: false`, `gaps` è vuoto, e il validatore dà PASS. Valutazioni `IPOTESI` con esperimento proposto sono ammesse.
+- Senza esigenze registrate non si derivano requisiti, ipotesi né esperimenti.
 
 ## Procedura
 1. **Perimetro.** Registrare soggetto, perimetro, obiettivi dichiarati e data di riferimento. Se mancano, `null` (mai segnaposto) e chiederli: l'esito non può essere `COMPLETO`.

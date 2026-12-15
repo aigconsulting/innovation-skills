@@ -140,6 +140,7 @@ def validate(doc):
     opt_st, opt_by_mode, opt_ids, ipo_ids, pre_ids = {}, {}, set(), set(), set()
     fig_st = []
     risk_st = []
+    pre_st = []
     if not isinstance(opts, list):
         errors.append("options: elenco richiesto con le cinque modalità " + ", ".join(MODES))
         opts = []
@@ -178,7 +179,7 @@ def validate(doc):
             flags["unexamined"] = True
         fig_st += _figures(o.get("figures", []), mode, seen, errors, flags)
         _items(o.get("risks", []), f"{mode}.risks", "rsk", seen, errors, risk_st, flags=flags)
-        _items(o.get("prerequisites", []), f"{mode}.prerequisites", "pre", seen, errors, [], ver_ids=ver_ids, flags=flags)
+        _items(o.get("prerequisites", []), f"{mode}.prerequisites", "pre", seen, errors, pre_st, ver_ids=ver_ids, flags=flags)
         _items(o.get("hypotheses", []), f"{mode}.hypotheses", "ipo", seen, errors, [], ver_ids=ver_ids, flags=flags)
         if st == "NON_APPLICABILE" and (o.get("figures") or o.get("risks") or o.get("prerequisites") or o.get("hypotheses")):
             errors.append(f"{mode}: NON_APPLICABILE non ammette cifre, rischi, prerequisiti o ipotesi")
@@ -212,11 +213,13 @@ def validate(doc):
         errors.append("gaps: elenco di testi (anche vuoto)")
     _pending(doc, errors)
 
-    # esito
-    all_st = ([tech_st] if tech_st else []) + need_st + list(opt_st.values())
+    # esito: precedenza comune; risultato = un dato registrato su tecnologia, maturità, fabbisogni o modalità
+    core_st = ([tech_st] if tech_st else []) + ([mat_st] if mat_st else []) + need_st
+    all_st = core_st + list(opt_st.values())
     has_data = any(s in REGISTRABLE for s in all_st)
-    blocked_src = any(s in ("NON_VERIFICABILE", "CONFLITTO_FONTI") for s in all_st)
-    outcome = _basic_outcome(doc, errors, has_data, blocked_src)
+    blocked_src = any(s in ("NON_VERIFICABILE", "CONFLITTO_FONTI") for s in core_st)
+    data_missing = tech_st in (None, "MANCANTE") or not need_st
+    outcome = _basic_outcome(doc, errors, has_data, blocked_src, data_missing)
     if not has_data and (doc.get("partner_profiles") or acts or ipo_ids or pre_ids):
         errors.append("outcome: senza dati registrati non si propongono profili di partner, ipotesi, prerequisiti o verifiche")
     if outcome == "COMPLETO":
@@ -224,8 +227,8 @@ def validate(doc):
             errors.append("outcome COMPLETO incompatibile con perimetro ignoto (context.scope null)")
         if subject is None:
             errors.append("outcome COMPLETO incompatibile con soggetto ignoto (context.subject null)")
-        if tech_st not in ("VERIFICATO", "DICHIARATO"):
-            errors.append("outcome COMPLETO incompatibile con tecnologia non VERIFICATO o DICHIARATO")
+        if tech_st != "VERIFICATO":
+            errors.append("outcome COMPLETO richiede la tecnologia VERIFICATO (descrizione da un testo esaminato e datato: i fatti richiedono VERIFICATO)")
         if mat_st not in ("VERIFICATO", "DICHIARATO") or not isinstance(mat, dict) or mat.get("level_label") is None:
             errors.append("outcome COMPLETO incompatibile con maturità assente o senza livello VERIFICATO/DICHIARATO")
         if not need_st or any(s not in ("VERIFICATO", "DICHIARATO") for s in need_st):
@@ -235,6 +238,12 @@ def validate(doc):
                 errors.append(f"outcome COMPLETO incompatibile con la modalità {m} in stato {s} (serve VERIFICATO, DICHIARATO, IPOTESI con verifica proposta o NON_APPLICABILE con riferimento)")
         if any(s in OPEN_STATUSES for s in fig_st) or flags.get("null_value"):
             errors.append("outcome COMPLETO incompatibile con cifre essenziali null o non confermate")
+        if any(s != "VERIFICATO" for s in fig_st):
+            errors.append("outcome COMPLETO richiede cifre VERIFICATO (i fatti richiedono una fonte esaminata e datata)")
+        if any(s in OPEN_STATUSES for s in pre_st):
+            errors.append("outcome COMPLETO incompatibile con prerequisiti MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI (ammessi IPOTESI con verifica proposta)")
+        if doc.get("gaps"):
+            errors.append("outcome COMPLETO incompatibile con lacune aperte (gaps non vuoto)")
         if any(s in OPEN_STATUSES for s in risk_st):
             errors.append("outcome COMPLETO incompatibile con rischi MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI")
         if flags.get("unexamined"):

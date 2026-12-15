@@ -252,11 +252,28 @@ def validate(doc):
 
     obs = doc.get("observations", [])
     plain, conflicts = _observations(obs, errors)
-    if isinstance(obs, list) and obs and needs_empty and outcome in OUTCOMES:
-        if conflicts and outcome != "BLOCCATO_DA_FONTI":
-            errors.append("outcome: senza esigenze e con un conflitto di fonti tra le observations l'esito è BLOCCATO_DA_FONTI")
-        elif not conflicts and outcome != "BLOCCATO_DA_DATI":
-            errors.append("outcome: senza esigenze e con un dato dichiarato nelle observations l'esito è BLOCCATO_DA_DATI")
+    # esito: precedenza comune; risultato = almeno un'esigenza registrata. Senza esigenze l'unico
+    # ostacolo sono le fonti solo se le sole informazioni sono observations in conflitto o non verificabili.
+    obs_list = [o for o in obs if isinstance(o, dict)] if isinstance(obs, list) else []
+    source_only = bool(obs_list) and all(o.get("status") in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for o in obs_list)
+    if outcome in OUTCOMES:
+        _outcome_precedence(outcome, errors, bool(needs), not source_only, source_only)
+    if outcome == "COMPLETO":
+        for it in needs:
+            if not isinstance(it, dict):
+                continue
+            tag = it.get("id", "needs")
+            base = it.get("baseline") if isinstance(it.get("baseline"), dict) else {}
+            if it.get("status") not in ("VERIFICATO", "DICHIARATO") or it.get("origin") != "dichiarata_dall_utente":
+                errors.append(f"outcome COMPLETO incompatibile con {tag} non dichiarata dall'utente o non VERIFICATO/DICHIARATO")
+            if base.get("value") is None:
+                errors.append(f"outcome COMPLETO incompatibile con la baseline null di {tag}")
+            elif it.get("status") != "VERIFICATO" and base.get("status") != "VERIFICATO":
+                errors.append(f"outcome COMPLETO richiede la baseline VERIFICATO di {tag} (una misura è un fatto: fonte esaminata e datata)")
+            if any(isinstance(e, dict) and e.get("examined") is False for e in (it.get("evidence") or [])):
+                errors.append(f"outcome COMPLETO incompatibile con fonti non esaminate in {tag}")
+        if conflicts or any(isinstance(it, dict) and it.get("status") == "CONFLITTO_FONTI" for it in needs):
+            errors.append("outcome COMPLETO incompatibile con fonti in conflitto")
 
     alts = doc.get("alternatives")
     if not isinstance(alts, list) or not alts:

@@ -148,6 +148,8 @@ def _dimension(dim, seen, ver_ids, errors, flags):
     _items(dim, "hypotheses", "ipo", "IPO", seen, ver_ids, errors, ipo)
     if status == "NON_APPLICABILE" and (figs or dim.get("risks") or dim.get("hypotheses")):
         errors.append(f"{tag}: NON_APPLICABILE non ammette cifre, rischi o ipotesi")
+    if any(s != "VERIFICATO" for s in fig_statuses):
+        flags["unverified_figure"] = True
     for s in fig_statuses + rsk:
         if s in ("MANCANTE", "DA_CONFERMARE", "CONFLITTO_FONTI", "NON_VERIFICABILE"):
             flags["open_item"] = True
@@ -278,13 +280,10 @@ def validate(doc):
     else:
         if outcome != "COMPLETO" and not _text(doc.get("outcome_reason")):
             errors.append("outcome_reason: motivo richiesto per un esito non COMPLETO")
-        if outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and registrable:
-            errors.append("outcome: un esito BLOCCATO non è ammesso se almeno una dimensione ha dati registrati (VERIFICATO, DICHIARATO, DA_CONFERMARE, IPOTESI): usare PARZIALE")
-        if not registrable and len(statuses) == 4:
-            need_src = any(s in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for s in statuses.values())
-            want = "BLOCCATO_DA_FONTI" if need_src else "BLOCCATO_DA_DATI"
-            if outcome in OUTCOMES and outcome != want:
-                errors.append(f"outcome: senza dimensioni con dati registrati l'esito è {want}")
+        if len(statuses) == 4:
+            data_missing = any(st == "MANCANTE" for st in statuses.values())
+            source_block = any(st in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for st in statuses.values())
+            _outcome_precedence(outcome, errors, bool(registrable), data_missing, source_block)
         if outcome == "COMPLETO":
             if scope is None:
                 errors.append("outcome COMPLETO incompatibile con perimetro ignoto (context.scope null)")
@@ -299,6 +298,8 @@ def validate(doc):
                 errors.append("outcome COMPLETO incompatibile con fonti non esaminate (evidenza examined false)")
             if flags.get("null_value"):
                 errors.append("outcome COMPLETO incompatibile con cifre essenziali null")
+            if flags.get("unverified_figure"):
+                errors.append("outcome COMPLETO richiede cifre VERIFICATO (i fatti richiedono una fonte esaminata e datata)")
             if flags.get("open_item"):
                 errors.append("outcome COMPLETO incompatibile con cifre o rischi MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI")
     if subject is None and registrable and scope is None:

@@ -160,7 +160,7 @@ class ValidateReadiness(unittest.TestCase):
         i["status"] = "DA_CONFERMARE"
         self.assertEqual(validate(a), [])
         a["outcome"] = "BLOCCATO_DA_DATI"
-        self.bad(a, "un esito BLOCCATO non è ammesso con un risultato")
+        self.bad(a, "un esito BLOCCATO non è ammesso se esiste un risultato")
 
     def test_sample_size_and_test_environment(self):
         a = sample(); e = item(a, "TRL-01")["evidence"][4]

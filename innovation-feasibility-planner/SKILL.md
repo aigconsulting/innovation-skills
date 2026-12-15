@@ -24,11 +24,12 @@ Esempio completo in [example-feasibility.json](references/example-feasibility.js
 - `pending_decisions`: elenco di testi.
 
 ## Esiti
-- `COMPLETO`: solo se soggetto e perimetro sono noti, ogni dimensione è `VERIFICATO` (o `NON_APPLICABILE` con motivo e riferimento), nessuna evidenza ha `examined: false`, nessuna cifra ha `value` `null`, nessuna cifra o rischio è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE` o `CONFLITTO_FONTI`, e il validatore dà PASS. Le ipotesi con attività di verifica proposta sono ammesse.
-- `PARZIALE`: almeno una dimensione ha dati registrati (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`) ma restano lacune, fonti non esaminate, conflitti, soggetto o perimetro ignoti.
-- `BLOCCATO_DA_DATI`: nessuna dimensione ha dati registrati (tutte `MANCANTE` o `NON_APPLICABILE`).
-- `BLOCCATO_DA_FONTI`: nessuna dimensione ha dati registrati e c'è una dimensione `CONFLITTO_FONTI` oppure `NON_VERIFICABILE` (documento citato ma non fornito o non esaminabile). Il validatore impone questo esito in tali casi.
-- Un esito bloccato non è ammesso se una dimensione ha dati registrati.
+Precedenza comune (vedi [contratto comune](../references/innovation-contract.md)): `BLOCCATO_DA_DATI` quando nessun risultato si può produrre per dati che l'utente può dare; `BLOCCATO_DA_FONTI` quando l'unico ostacolo sono le fonti; `PARZIALE` con almeno un risultato e lacune; `COMPLETO` senza lacune.
+- **Risultato** in questa skill: almeno una dimensione con dati registrati (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`).
+- `BLOCCATO_DA_DATI`: nessuna dimensione con dati registrati e almeno una `MANCANTE` (dati che l'utente può dare), anche se un'altra è `NON_VERIFICABILE`.
+- `BLOCCATO_DA_FONTI`: nessuna dimensione con dati registrati, nessuna `MANCANTE`, e almeno una `NON_VERIFICABILE` (documento citato ma non fornito) o `CONFLITTO_FONTI`; le altre `NON_APPLICABILE`. Il validatore impone la precedenza.
+- `PARZIALE`: almeno una dimensione con dati registrati, con lacune (fonti non esaminate, conflitti, soggetto o perimetro ignoti).
+- `COMPLETO`: solo se soggetto e perimetro sono noti, ogni dimensione è `VERIFICATO` (o `NON_APPLICABILE` con motivo e riferimento), tutte le cifre sono `VERIFICATO` con valore, nessuna evidenza ha `examined: false`, nessun rischio è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE` o `CONFLITTO_FONTI`, e il validatore dà PASS. Le ipotesi con attività di verifica proposta sono ammesse.
 
 ## Procedura
 1. **Perimetro.** Registrare soggetto, perimetro e data di riferimento (la data della conversazione). `scope` è `null` se l'utente non ha definito il perimetro: non ripetere il soggetto né scrivere «nessun altro dettaglio». Un soggetto generico va scritto come lo ha detto l'utente. Se non è noto, `subject` è `null` e in `scope` si scrive ciò che è noto; mai segnaposto («non indicato», «n.d.»). `objectives` solo con obiettivi dichiarati. Con soggetto o perimetro ignoti l'esito non può essere `COMPLETO`; chiederli.

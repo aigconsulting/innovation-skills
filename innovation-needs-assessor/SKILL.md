@@ -20,10 +20,12 @@ Esempio completo in [example-needs.json](references/example-needs.json).
 - `pending_decisions`: elenco di testi.
 
 ## Esiti
-- `COMPLETO`: solo se soggetto e perimetro sono noti (non `null`), c'è almeno un'esigenza registrata e il validatore dà PASS (`outcome_reason` non è richiesto). Per scelta della skill, non usarlo se restano baseline `null`, osservazioni in conflitto o fonti in conflitto (il validatore non lo controlla).
+Precedenza comune (vedi [contratto comune](../references/innovation-contract.md)): `BLOCCATO_DA_DATI` quando nessun risultato si può produrre per dati che l'utente può dare; `BLOCCATO_DA_FONTI` quando l'unico ostacolo sono le fonti; `PARZIALE` con almeno un risultato e lacune; `COMPLETO` senza lacune.
+- **Risultato** in questa skill: almeno un'esigenza registrata.
+- `BLOCCATO_DA_DATI`: nessuna esigenza registrabile per mancanza di dati: nessuna esigenza dichiarata, solo una soluzione, solo dati dichiarati senza un'esigenza a cui riferirli (in `observations`), oppure una richiesta rifiutata senza altri dati.
+- `BLOCCATO_DA_FONTI`: nessuna esigenza registrabile e le uniche informazioni sono fonti bloccate: `observations` tutte `CONFLITTO_FONTI` o `NON_VERIFICABILE` (documento citato e non fornito, registrato come osservazione con `value` `null` e motivo). Il validatore impone la precedenza.
 - `PARZIALE`: almeno un'esigenza registrata, con lacune dichiarate (baseline mancante, soggetto o perimetro ignoto, fonti in conflitto, ipotesi da confermare).
-- `BLOCCATO_DA_DATI`: nessuna esigenza registrabile per mancanza di dati: nessuna esigenza dichiarata, solo una soluzione, oppure solo dati dichiarati senza un'esigenza a cui riferirli (in `observations`).
-- `BLOCCATO_DA_FONTI`: nessuna esigenza registrabile e manca una fonte o un documento necessario (non fornito o non esaminabile), oppure le uniche informazioni sono fonti in conflitto (`observations` con `CONFLITTO_FONTI`). Con `observations` e `needs` vuoto il validatore impone `BLOCCATO_DA_FONTI` se c'è un conflitto, altrimenti `BLOCCATO_DA_DATI`.
+- `COMPLETO`: solo se soggetto e perimetro sono noti (non `null`), ogni esigenza è dichiarata dall'utente e `VERIFICATO` o `DICHIARATO`, ogni baseline ha un valore `VERIFICATO` (sull'esigenza o con `baseline.status`), nessuna fonte è in conflitto o non esaminata, e il validatore dà PASS (`outcome_reason` non è richiesto).
 - `needs` vuoto è ammesso solo con `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`; in tal caso `subject` può essere `null` se l'utente non l'ha fornito.
 
 ## Procedura

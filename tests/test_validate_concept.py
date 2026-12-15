@@ -225,7 +225,7 @@ class ValidateConcept(unittest.TestCase):
              "gaps": ["Esigenze e documenti"], "pending_decisions": ["Fornire soggetto, perimetro e documenti"]}
         self.assertEqual(validate(d), [])
         d["outcome"] = "PARZIALE"
-        self.bad(d, "senza dati registrati l'esito è BLOCCATO_DA_DATI")
+        self.bad(d, "senza risultati l'esito è BLOCCATO_DA_DATI")
         d["outcome"] = "BLOCCATO_DA_FONTI"
         self.bad(d, "BLOCCATO_DA_DATI")
 
@@ -267,6 +267,16 @@ class ValidateConcept(unittest.TestCase):
 
     def test_non_json_root_rejected(self):
         self.assertEqual(validate([]), ["radice: deve essere un oggetto"])
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def test_completo_needs_verified_figures_and_no_gaps(self):
+        d = complete(); self.assertEqual(validate(d), [])
+        d["gaps"] = ["Dato aperto"]
+        self.bad(d, "lacune aperte")
+        d = complete(); d["figures"][0]["status"] = "DICHIARATO"
+        d["figures"][0]["evidence"] = [proof("Messaggio utente 2026-03-02", "2026-03-02", kind="dichiarazione")]
+        self.bad(d, "richiede cifre VERIFICATO")
 
 
 if __name__ == "__main__":

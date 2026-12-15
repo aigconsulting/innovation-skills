@@ -243,6 +243,11 @@ class ValidateTransfer(unittest.TestCase):
         d["outcome"] = "BLOCCATO_DA_FONTI"; d["outcome_reason"] = "Scheda tecnica citata ma non fornita"
         d["technology"].update(status="NON_VERIFICABILE", reason="Documento citato, non fornito",
                                evidence=[proof("Scheda tecnica citata dall'utente", None, examined=False)])
+        # precedenza: senza fabbisogni (dato che l'utente può dare) l'esito è BLOCCATO_DA_DATI
+        self.bad(d, "senza risultati l'esito è BLOCCATO_DA_DATI")
+        d["needs"] = [{"id": "FAB-01", "statement": "Fabbisogno descritto nella richiesta del reparto citata",
+                       "origin": "da_documento", "status": "NON_VERIFICABILE",
+                       "evidence": [proof("Richiesta del reparto citata dall'utente", None, examined=False)]}]
         self.assertEqual(validate(d), [])
         d["outcome"] = "BLOCCATO_DA_DATI"
         self.bad(d, "BLOCCATO_DA_FONTI")
@@ -273,6 +278,24 @@ class ValidateTransfer(unittest.TestCase):
 
     def test_non_json_root_rejected(self):
         self.assertEqual(validate([]), ["radice: deve essere un oggetto"])
+
+
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def test_completo_facts_verified_and_prerequisites_closed(self):
+        d = complete(); d["technology"].update(status="DICHIARATO",
+                                                evidence=[proof("Messaggio utente 2026-03-02", "2026-03-02", kind="dichiarazione")])
+        self.bad(d, "richiede la tecnologia VERIFICATO")
+        d = complete(); d["gaps"] = ["Costi di esercizio"]
+        self.bad(d, "lacune aperte")
+        d = complete(); o = opt(d, "sviluppo_interno")
+        o["prerequisites"] = [{"id": "PRE-01", "statement": "Competenze interne", "origin": "ipotesi_analisi",
+                               "status": "DA_CONFERMARE", "evidence": [], "verification_refs": ["VER-01"]}]
+        d["verification_activities"] = [{"id": "VER-01", "description": "Ricognizione delle competenze", "method": None,
+                                         "sample": None, "baseline": None, "acceptance_criteria": None,
+                                         "target_refs": ["PRE-01"], "option_ref": o["id"], "status": "PROPOSTA"}]
+        self.bad(d, "prerequisiti MANCANTE, DA_CONFERMARE")
+        o["prerequisites"][0]["status"] = "IPOTESI"
+        self.assertEqual(validate(d), [])
 
 
 if __name__ == "__main__":

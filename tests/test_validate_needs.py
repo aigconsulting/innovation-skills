@@ -262,5 +262,42 @@ class ValidateNeeds(unittest.TestCase):
         self.bad(a, "formato ESI-nn")
 
 
+    # Precedenza degli esiti e lacune che impediscono COMPLETO
+    def complete_needs(self):
+        a = sample(); a["outcome"] = "COMPLETO"; a.pop("outcome_reason")
+        a["needs"] = [a["needs"][0]]
+        a["observations"] = []
+        return a
+
+    def test_completo_without_gaps(self):
+        a = self.complete_needs()
+        self.assertEqual(validate(a), [])
+        a["needs"][0]["baseline"].update(value=None, unit=None, source=None, date=None, reason="Non fornita")
+        self.bad(a, "baseline null")
+        a = self.complete_needs(); a["needs"][0]["status"] = "DICHIARATO"
+        self.bad(a, "richiede la baseline VERIFICATO")
+        a["needs"][0]["baseline"]["status"] = "VERIFICATO"
+        self.assertEqual(validate(a), [])
+        a = self.complete_needs(); a["needs"].append(sample()["needs"][2])
+        self.bad(a, "non dichiarata dall'utente")
+
+    def test_blocked_not_allowed_with_needs(self):
+        a = sample(); a["outcome"] = "BLOCCATO_DA_DATI"
+        self.bad(a, "un esito BLOCCATO non è ammesso se esiste un risultato")
+
+    def test_sources_block_only_when_only_obstacle(self):
+        a = sample(); a["needs"] = []; a["outcome"] = "BLOCCATO_DA_FONTI"
+        a["observations"] = [{"id": "OSS-01", "description": "Scarti di gennaio", "status": "CONFLITTO_FONTI",
+                              "value": None, "unit": "%", "source": None, "date": None, "reason": "Fonti discordanti",
+                              "conflict_note": "Due rapporti con valori diversi",
+                              "evidence": [{"ref": "Rapporto A", "kind": "documento", "date": "2026-01-31", "examined": True, "value": 4.2},
+                                           {"ref": "Rapporto B", "kind": "documento", "date": "2026-02-03", "examined": True, "value": 2.8}]}]
+        self.assertEqual(validate(a), [])
+        a["observations"].append(sample()["observations"][0]); a["observations"][1]["id"] = "OSS-02"
+        self.bad(a, "senza risultati l'esito è BLOCCATO_DA_DATI")
+        a["outcome"] = "BLOCCATO_DA_DATI"
+        self.assertEqual(validate(a), [])
+
+
 if __name__ == "__main__":
     unittest.main()

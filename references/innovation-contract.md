@@ -34,6 +34,14 @@ Ogni evidenza ha `ref`, `kind`, `date`, `examined` (vero se la skill ne ha letto
 - Un dato non fornito è `null` con motivo (`reason`), mai un segnaposto («non indicato», «n.d.», «TBD», «da definire») né `0`; lo zero è ammesso solo come misura da una fonte esaminata e datata. Un segnaposto è rifiutato solo se è l'intero valore del campo: una frase descrittiva è ammessa.
 - Cifre e soglie solo nei campi numerici (`value`, `threshold`, `evidence[].value`, con unità e fonte), mai nei testi.
 
+## Esiti
+Precedenza, uguale in tutte le skill e applicata dai validatori:
+1. `BLOCCATO_DA_DATI` quando nessun risultato si può produrre per dati che l'utente può dare (anche se manca pure una fonte);
+2. `BLOCCATO_DA_FONTI` quando l'unico ostacolo sono le fonti (documenti citati e non forniti, fonti esaminate in conflitto);
+3. `PARZIALE` con almeno un risultato e lacune;
+4. `COMPLETO` senza lacune.
+Ogni SKILL.md definisce che cosa è un risultato e quali lacune impediscono `COMPLETO`. `outcome_reason` è obbligatorio se l'esito non è `COMPLETO`.
+
 ## Limiti comuni
 Non equiparare il TRL alla prontezza commerciale; nessun TRL senza scala (nome, versione, fonte) e prove fornite. Nessuna scelta o raccomandazione tra alternative, nessun punteggio o ranking non approvato, nessuna garanzia. Nessuna conclusione su brevettabilità, titolarità o proprietà dei risultati: rinvio testuale a intellectual-property-skills. Nessuna attestazione di conformità (famiglia ISO 56000 compresa). Nessun dato, norma, importo o fonte a memoria. Per criteri di un bando usare i cataloghi funding.
 

@@ -28,10 +28,12 @@ Esempio completo in [example-transfer.json](references/example-transfer.json).
 - Cifre e soglie nei campi numerici (`value`, `threshold`, con `unit` e fonte), non nei testi descrittivi.
 
 ## Esiti
-- `COMPLETO`: solo se soggetto e perimetro sono noti, tecnologia e fabbisogni sono `VERIFICATO` o `DICHIARATO`, la maturità ha livello e scala `VERIFICATO` o `DICHIARATO`, ogni modalità è `VERIFICATO`, `DICHIARATO`, `IPOTESI` con verifica proposta o `NON_APPLICABILE` con riferimento, nessuna cifra ha `value` `null` o stato aperto, nessuna evidenza ha `examined: false`, e il validatore dà PASS.
-- `PARZIALE`: esiste almeno un dato registrato (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`) ma restano lacune, fonti non esaminate, conflitti, soggetto o perimetro ignoti.
-- `BLOCCATO_DA_DATI`: nessun dato registrato (tecnologia, fabbisogni e modalità tutti `MANCANTE`).
-- `BLOCCATO_DA_FONTI`: nessun dato registrato e almeno una voce `NON_VERIFICABILE` (documento citato ma non fornito) o `CONFLITTO_FONTI`. Il validatore impone questo esito.
+Precedenza comune (vedi [contratto comune](../references/innovation-contract.md)): `BLOCCATO_DA_DATI` quando nessun risultato si può produrre per dati che l'utente può dare; `BLOCCATO_DA_FONTI` quando l'unico ostacolo sono le fonti; `PARZIALE` con almeno un risultato e lacune; `COMPLETO` senza lacune.
+- **Risultato** in questa skill: un dato registrato (`VERIFICATO`, `DICHIARATO`, `DA_CONFERMARE`, `IPOTESI`) su tecnologia, maturità, fabbisogni o modalità.
+- `BLOCCATO_DA_DATI`: nessun risultato e manca la tecnologia o mancano i fabbisogni (dati che l'utente può dare), per esempio una richiesta generica o una richiesta rifiutata senza altri dati.
+- `BLOCCATO_DA_FONTI`: nessun risultato, tecnologia e fabbisogni indicati ma tutti `NON_VERIFICABILE` (documenti citati e non forniti) o `CONFLITTO_FONTI`. Il validatore impone la precedenza.
+- `PARZIALE`: almeno un risultato, con lacune (fonti non esaminate, conflitti, cifre `null`, soggetto o perimetro ignoti).
+- `COMPLETO`: solo se soggetto e perimetro sono noti, la tecnologia è `VERIFICATO` (i fatti richiedono una fonte esaminata), i fabbisogni sono `VERIFICATO` o `DICHIARATO`, la maturità ha livello e scala `VERIFICATO` o `DICHIARATO`, ogni modalità è `VERIFICATO`, `DICHIARATO`, `IPOTESI` con verifica proposta o `NON_APPLICABILE` con riferimento, tutte le cifre sono `VERIFICATO` con valore, nessun prerequisito è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE` o `CONFLITTO_FONTI` (ammessi `IPOTESI` con verifica proposta), `gaps` è vuoto, nessuna evidenza ha `examined: false`, e il validatore dà PASS.
 - Un esito bloccato non è ammesso con dati registrati; senza dati registrati non si propongono profili di partner, ipotesi, prerequisiti o verifiche.
 
 ## Procedura

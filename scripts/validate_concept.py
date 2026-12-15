@@ -138,7 +138,7 @@ def validate(doc):
     reg_needs = [s for s in need_st if s in REGISTRABLE]
     has_data = bool(reg_needs)
     blocked_src = any(s in ("NON_VERIFICABILE", "CONFLITTO_FONTI") for s in need_st)
-    outcome = _basic_outcome(doc, errors, has_data, blocked_src)
+    outcome = _basic_outcome(doc, errors, has_data, blocked_src, data_missing=not need_st)
     if not has_data and (reqs or doc.get("hypotheses") or doc.get("experiments")):
         errors.append("requirements: senza esigenze documentate o dichiarate (registrate) non si derivano requisiti, ipotesi o esperimenti")
     if outcome == "COMPLETO":
@@ -156,6 +156,10 @@ def validate(doc):
             errors.append("outcome COMPLETO incompatibile con valutazioni MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI")
         if any(s in OPEN_STATUSES for s in fig_statuses) or flags.get("null_value"):
             errors.append("outcome COMPLETO incompatibile con cifre essenziali null o non confermate")
+        if any(s != "VERIFICATO" for s in fig_statuses):
+            errors.append("outcome COMPLETO richiede cifre VERIFICATO (i fatti richiedono una fonte esaminata e datata)")
+        if isinstance(gaps, list) and gaps:
+            errors.append("outcome COMPLETO incompatibile con lacune aperte (gaps non vuoto)")
         if any(s in ("DA_CONFERMARE", "CONFLITTO_FONTI", "NON_VERIFICABILE") for s in req_st):
             errors.append("outcome COMPLETO incompatibile con requisiti DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI")
         if flags.get("unexamined"):

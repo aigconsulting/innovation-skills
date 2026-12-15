@@ -422,20 +422,33 @@ def _activities(acts, label, errors, extra=None):
     return ids, acts
 
 
-def _basic_outcome(doc, errors, has_data, blocked_src):
-    """Regole comuni sull'esito. Restituisce l'esito se valido, altrimenti None."""
+def _outcome_precedence(outcome, errors, has_result, data_missing, source_block):
+    """Precedenza comune degli esiti (references/innovation-contract.md, «Esiti»).
+
+    BLOCCATO_DA_DATI quando nessun risultato si può produrre per dati che l'utente può dare;
+    BLOCCATO_DA_FONTI quando l'unico ostacolo sono le fonti; PARZIALE con almeno un risultato
+    e lacune; COMPLETO senza lacune (le lacune che lo impediscono sono definite da ogni skill)."""
+    if outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and has_result:
+        errors.append("outcome: un esito BLOCCATO non è ammesso se esiste un risultato (dati registrati VERIFICATO, DICHIARATO, DA_CONFERMARE, IPOTESI): usare PARZIALE")
+    if not has_result and outcome in OUTCOMES:
+        want = "BLOCCATO_DA_FONTI" if source_block and not data_missing else "BLOCCATO_DA_DATI"
+        if outcome != want:
+            why = ("l'unico ostacolo sono le fonti (documenti citati e non forniti o in conflitto)"
+                   if want == "BLOCCATO_DA_FONTI" else "mancano dati che l'utente può dare (precedenza su BLOCCATO_DA_FONTI)")
+            errors.append(f"outcome: senza risultati l'esito è {want}: {why}")
+
+
+def _basic_outcome(doc, errors, has_data, blocked_src, data_missing=False):
+    """Regole comuni sull'esito. Restituisce l'esito se valido, altrimenti None.
+
+    blocked_src: c'è un ostacolo di fonte; data_missing: mancano dati che l'utente può dare."""
     outcome = doc.get("outcome")
     if outcome not in OUTCOMES:
         errors.append(f"outcome: {OUTCOME_MSG}")
         return None
     if outcome != "COMPLETO" and not _text(doc.get("outcome_reason")):
         errors.append("outcome_reason: motivo richiesto per un esito non COMPLETO")
-    if outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and has_data:
-        errors.append("outcome: un esito BLOCCATO non è ammesso se esistono dati registrati (VERIFICATO, DICHIARATO, DA_CONFERMARE, IPOTESI): usare PARZIALE")
-    if not has_data:
-        want = "BLOCCATO_DA_FONTI" if blocked_src else "BLOCCATO_DA_DATI"
-        if outcome != want:
-            errors.append(f"outcome: senza dati registrati l'esito è {want}")
+    _outcome_precedence(outcome, errors, has_data, data_missing, blocked_src)
     return outcome
 
 
@@ -505,6 +518,7 @@ __all__ = [
     "_walk",
     "_context",
     "_activities",
+    "_outcome_precedence",
     "_basic_outcome",
     "_pending",
     "_run",

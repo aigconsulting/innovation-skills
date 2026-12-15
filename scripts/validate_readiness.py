@@ -218,15 +218,8 @@ def validate(doc):
 
     # esito: precedenza comune (references/innovation-contract.md)
     if outcome is not None:
-        if results and outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI"):
-            errors.append("outcome: un esito BLOCCATO non è ammesso con un risultato (livello assegnato o prova esaminata registrata): usare PARZIALE")
-        if not results:
-            data_missing = tech is None or env is None or not scale_ok
-            want = "BLOCCATO_DA_FONTI" if source_block and not data_missing else "BLOCCATO_DA_DATI"
-            if outcome != want:
-                why = ("l'unico ostacolo sono le fonti (prova citata non fornita o in conflitto)" if want == "BLOCCATO_DA_FONTI"
-                       else "mancano dati che l'utente può dare (tecnologia, ambiente d'uso, scala con nome, versione e fonte, prove)")
-                errors.append(f"outcome: senza risultati l'esito è {want}: {why}")
+        data_missing = tech is None or env is None or not scale_ok
+        _outcome_precedence(outcome, errors, bool(results), data_missing, source_block)
         if outcome == "COMPLETO":
             if not scale_ok:
                 errors.append("outcome COMPLETO incompatibile con scala senza nome, versione e fonte")
