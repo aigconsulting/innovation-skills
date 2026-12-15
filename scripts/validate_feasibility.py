@@ -181,6 +181,8 @@ def validate(doc):
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors)
+    n_refused = _common_sections(doc, errors)
+    minimal = _minimal_refusal(doc, n_refused)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
@@ -237,11 +239,13 @@ def validate(doc):
     seen, flags = set(), {}
     statuses, proofs_by = {}, {}
     ipo_ids = set()
+    if dims is None and minimal:
+        dims = []
     if not isinstance(dims, list):
         errors.append("dimensions: elenco richiesto con le quattro dimensioni")
         dims = []
     names = [d.get("dimension") for d in dims if isinstance(d, dict)]
-    for nm in DIMENSIONS:
+    for nm in (DIMENSIONS if not (minimal and not dims) else ()):
         if nm not in names:
             errors.append(f"dimensions: manca la dimensione {nm} (se non applicabile: stato NON_APPLICABILE con motivo)")
     for nm in set(names):
@@ -280,6 +284,8 @@ def validate(doc):
     else:
         if outcome != "COMPLETO" and not _text(doc.get("outcome_reason")):
             errors.append("outcome_reason: motivo richiesto per un esito non COMPLETO")
+        if minimal and not dims:
+            _outcome_precedence(outcome, errors, False, True, False)
         if len(statuses) == 4:
             data_missing = any(st == "MANCANTE" for st in statuses.values())
             source_block = any(st in ("CONFLITTO_FONTI", "NON_VERIFICABILE") for st in statuses.values())

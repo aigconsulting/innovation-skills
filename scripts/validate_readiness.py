@@ -75,6 +75,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors, TR_FORBIDDEN, TR_TEXT_RES, TR_TEXT_MSG)
+    _common_sections(doc, errors, TR_EVIDENCE_KINDS)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
@@ -86,7 +87,7 @@ def validate(doc):
     env = ctx.get("environment_of_use")
     if env is not None and not _text(env):
         errors.append("context.environment_of_use: testo oppure null se non fornito (non un segnaposto)")
-    items = doc.get("assessments")
+    items = doc.get("assessments", [])
     any_level = isinstance(items, list) and any(isinstance(i, dict) and i.get("trl") is not None for i in items)
     if env is None and any_level:
         errors.append("context.environment_of_use: richiesto se è assegnato un livello")

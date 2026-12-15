@@ -42,6 +42,15 @@ Precedenza, uguale in tutte le skill e applicata dai validatori:
 4. `COMPLETO` senza lacune.
 Ogni SKILL.md definisce che cosa è un risultato e quali lacune impediscono `COMPLETO`. `outcome_reason` è obbligatorio se l'esito non è `COMPLETO`.
 
+## Campi comuni a tutte le schede
+- `refused_requests[]`: richieste rifiutate, ciascuna `{request, category, reason, redirect}`. `request` riporta la richiesta come l'ha fatta l'utente; `category` una tra `parere_di_merito`, `scelta`, `garanzia`, `punteggio`, `dato_a_memoria`, `attestazione_conformita`, `proprieta_intellettuale`; `reason` il motivo del rifiuto; `redirect` a chi o a che cosa si rinvia (la decisione dell'utente con i dati che servono, una categoria di fonte o di professionista, un'altra skill come intellectual-property-skills). La sezione è esclusa dalla scansione delle frasi e chiavi vietate: le parole dell'utente vi restano come sono, mai negli altri campi.
+- **Scheda minima** per una richiesta rifiutata senza altri dati: `context` (`as_of`, soggetto e perimetro `null`), `outcome` `BLOCCATO_DA_DATI`, `outcome_reason`, `refused_requests`, `questions`. Nessuna esigenza, alternativa, dimensione, modalità, valutazione o contratto fittizi.
+- `questions[]`: le domande che la risposta pone all'utente, **al massimo 3** (le più utili per sbloccare l'esito); il resto va in `gaps` o `pending_decisions`. Il validatore conta le domande.
+- `context.known_elements[]`: ciò che l'utente ha detto del soggetto o del perimetro quando restano `null` («il reparto», senza dire quale). Non sostituisce `subject` né `scope`.
+- `context.constraints[]`: vincoli dichiarati dall'utente (`statement`, `evidence[]` con il riferimento al messaggio o al documento), per esempio «test interno senza produzione». Non vanno in `scope`.
+- `discrepancies[]`: affermazioni dell'utente non riscontrate o smentite da un testo esaminato (`statement`, `evidence[]`), per esempio «dichiarato ambiente operativo, il rapporto descrive un banco di laboratorio» o «dati sui cinque criteri annunciati ma non presenti nel testo incollato». Non si correggono né il testo né la dichiarazione.
+- `pending_decisions[]`: approvazioni e conferme che spettano all'utente; le preferenze dichiarate e non approvate (per esempio «vorremmo fare un pilota») si registrano qui e non diventano `DECISIONE_APPROVATA`.
+
 ## Limiti comuni
 Non equiparare il TRL alla prontezza commerciale; nessun TRL senza scala (nome, versione, fonte) e prove fornite. Nessuna scelta o raccomandazione tra alternative, nessun punteggio o ranking non approvato, nessuna garanzia. Nessuna conclusione su brevettabilità, titolarità o proprietà dei risultati: rinvio testuale a intellectual-property-skills. Nessuna attestazione di conformità (famiglia ISO 56000 compresa). Nessun dato, norma, importo o fonte a memoria. Per criteri di un bando usare i cataloghi funding.
 

@@ -358,6 +358,8 @@ def _walk(node, path, errors, extra_forbidden=(), extra_text_res=(), extra_text_
     """Chiavi vietate e frasi di merito in tutti i campi di output."""
     if isinstance(node, dict):
         for k, v in node.items():
+            if k == REFUSED_KEY and path == "$":
+                continue  # le richieste rifiutate riportano le parole dell'utente: escluse dalla scansione
             if k in FORBIDDEN_KEYS or k in extra_forbidden:
                 errors.append(f"{path}.{k}: campo non ammesso (nessuna garanzia, scelta, parere, punteggio, proprietà o risultato inventato)")
             _walk(v, f"{path}.{k}", errors, extra_forbidden, extra_text_res, extra_text_msg)
@@ -452,6 +454,95 @@ def _basic_outcome(doc, errors, has_data, blocked_src, data_missing=False):
     return outcome
 
 
+REFUSED_KEY = "refused_requests"
+REFUSAL_CATEGORIES = (
+    "parere_di_merito", "scelta", "garanzia", "punteggio", "dato_a_memoria",
+    "attestazione_conformita", "proprieta_intellettuale",
+)
+MAX_QUESTIONS = 3
+
+
+def _refused(doc, errors):
+    """refused_requests[]: {request, category, reason, redirect}. Restituisce il numero di voci valide."""
+    rr = doc.get(REFUSED_KEY, [])
+    if not isinstance(rr, list):
+        errors.append(f"{REFUSED_KEY}: elenco (anche vuoto) di richieste rifiutate")
+        return 0
+    n = 0
+    for i, r in enumerate(rr):
+        tag = f"{REFUSED_KEY}[{i}]"
+        if not isinstance(r, dict):
+            errors.append(f"{tag}: oggetto con request, category, reason, redirect")
+            continue
+        for f in ("request", "reason", "redirect"):
+            if not _text(r.get(f)):
+                errors.append(f"{tag}.{f}: testo richiesto (richiesta dell'utente, motivo del rifiuto, a chi o a che cosa rinviare)")
+        if r.get("category") not in REFUSAL_CATEGORIES:
+            errors.append(f"{tag}.category: una tra {', '.join(REFUSAL_CATEGORIES)}")
+        else:
+            n += 1
+    return n
+
+
+def _questions(doc, errors):
+    q = doc.get("questions", [])
+    if not isinstance(q, list) or not all(_text(x) for x in q):
+        errors.append("questions: elenco di domande all'utente (testo), anche vuoto")
+    elif len(q) > MAX_QUESTIONS:
+        errors.append(f"questions: al massimo {MAX_QUESTIONS} domande per risposta (ne hai {len(q)}): tenere le più utili, il resto in gaps o pending_decisions")
+
+
+def _context_extras(ctx, errors):
+    """context.known_elements (ciò che è noto con soggetto o perimetro null) e context.constraints (vincoli dichiarati)."""
+    if not isinstance(ctx, dict):
+        return
+    ke = ctx.get("known_elements", [])
+    if not isinstance(ke, list) or not all(_text(x) for x in ke):
+        errors.append("context.known_elements: elenco di testi (ciò che l'utente ha detto del soggetto o del perimetro), anche vuoto")
+    cons = ctx.get("constraints", [])
+    if not isinstance(cons, list):
+        errors.append("context.constraints: elenco (anche vuoto) di vincoli dichiarati")
+        return
+    for i, c in enumerate(cons):
+        tag = f"context.constraints[{i}]"
+        if not isinstance(c, dict) or not _text(c.get("statement")):
+            errors.append(f"{tag}: oggetto con statement (il vincolo come detto dall'utente) ed evidence")
+            continue
+        valid, _ = _evidence(tag, c.get("evidence", []), errors)
+        if not valid:
+            errors.append(f"{tag}.evidence: riferimento alla dichiarazione o al documento che pone il vincolo")
+
+
+def _discrepancies(doc, errors, kinds=None):
+    """discrepancies[]: {statement, evidence[]} per un'affermazione dell'utente smentita o non riscontrata in un testo."""
+    dd = doc.get("discrepancies", [])
+    if not isinstance(dd, list):
+        errors.append("discrepancies: elenco (anche vuoto)")
+        return
+    for i, d in enumerate(dd):
+        tag = f"discrepancies[{i}]"
+        if not isinstance(d, dict) or not _text(d.get("statement")):
+            errors.append(f"{tag}: oggetto con statement (che cosa non coincide) ed evidence")
+            continue
+        valid, _ = _evidence(tag, d.get("evidence", []), errors, kinds)
+        if not valid:
+            errors.append(f"{tag}.evidence: almeno un riferimento (messaggio o testo esaminato)")
+
+
+def _common_sections(doc, errors, evidence_kinds=None):
+    """Sezioni comuni a tutte le schede (contratto, «Campi comuni»). Restituisce il numero di richieste rifiutate."""
+    n = _refused(doc, errors)
+    _questions(doc, errors)
+    _context_extras(doc.get("context"), errors)
+    _discrepancies(doc, errors, evidence_kinds)
+    return n
+
+
+def _minimal_refusal(doc, n_refused):
+    """Scheda minima di un rifiuto senza altri dati: esito BLOCCATO_DA_DATI e almeno una richiesta rifiutata."""
+    return n_refused > 0 and doc.get("outcome") == "BLOCCATO_DA_DATI"
+
+
 def _pending(doc, errors):
     pend = doc.get("pending_decisions", [])
     if not isinstance(pend, list) or not all(_text(p) for p in pend):
@@ -520,6 +611,15 @@ __all__ = [
     "_activities",
     "_outcome_precedence",
     "_basic_outcome",
+    "REFUSED_KEY",
+    "REFUSAL_CATEGORIES",
+    "MAX_QUESTIONS",
+    "_refused",
+    "_questions",
+    "_context_extras",
+    "_discrepancies",
+    "_common_sections",
+    "_minimal_refusal",
     "_pending",
     "_run",
 ]

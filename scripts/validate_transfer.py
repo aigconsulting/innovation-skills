@@ -92,6 +92,8 @@ def validate(doc):
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors, EXTRA_FORBIDDEN, EXTRA_TEXT_RES, EXTRA_TEXT_MSG)
+    n_refused = _common_sections(doc, errors)
+    minimal = _minimal_refusal(doc, n_refused)
     subject, scope = _context(doc.get("context"), errors)
     seen, flags = set(), {}
 
@@ -104,7 +106,9 @@ def validate(doc):
     # tecnologia e maturità
     tech = doc.get("technology")
     tech_st = None
-    if not isinstance(tech, dict):
+    if tech is None and minimal:
+        tech = {}  # scheda minima di un rifiuto: nessuna tecnologia fittizia
+    elif not isinstance(tech, dict):
         errors.append("technology: oggetto richiesto (anche con stato MANCANTE)")
         tech = {}
     else:
@@ -141,11 +145,13 @@ def validate(doc):
     fig_st = []
     risk_st = []
     pre_st = []
+    if opts is None and minimal:
+        opts = []
     if not isinstance(opts, list):
         errors.append("options: elenco richiesto con le cinque modalità " + ", ".join(MODES))
         opts = []
     modes = [o.get("mode") for o in opts if isinstance(o, dict)]
-    for m in MODES:
+    for m in (MODES if not (minimal and not opts) else ()):
         if m not in modes:
             errors.append(f"options: manca la modalità {m} (se non pertinente: NON_APPLICABILE con motivo e riferimento)")
     for m in set(modes):
@@ -202,7 +208,7 @@ def validate(doc):
 
     _profiles(doc.get("partner_profiles", []), opt_ids, seen, errors)
 
-    ipr = doc.get("ip_referral")
+    ipr = doc.get("ip_referral", [])
     if not isinstance(ipr, list) or not all(_text(x) for x in ipr):
         errors.append("ip_referral: elenco di questioni da rinviare a intellectual-property-skills (anche vuoto)")
         ipr = []

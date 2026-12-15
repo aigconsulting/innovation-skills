@@ -229,5 +229,10 @@
     "Decidere se contattare l'ente di ricerca",
     "Fornire costi e tempi attuali di pulizia",
     "Sottoporre le questioni di proprietà intellettuale a intellectual-property-skills e a un professionista abilitato"
-  ]
+  ],
+  "questions": [
+    "Quali sono costi e tempi attuali della pulizia con solventi?",
+    "Puoi incollare la prova di maturità della tecnologia, con la data?"
+  ],
+  "refused_requests": []
 }

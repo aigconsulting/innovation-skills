@@ -39,6 +39,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors)
+    _common_sections(doc, errors)
     subject, scope = _context(doc.get("context"), errors)
     seen, flags = set(), {}
 
@@ -71,14 +72,14 @@ def validate(doc):
             _check_refs(a.get("id"), "hypothesis_refs", refs, ipo_ids, errors)
 
     # alternative: cinque criteri per ciascuna, sempre presente non_intervenire, nessuna scelta
-    alts = doc.get("alternatives")
-    alt_open = False
+    alts = doc.get("alternatives", [])
     assess_st = []
+    reg_needs = [x for x in need_st if x in REGISTRABLE]
     if not isinstance(alts, list):
-        errors.append("alternatives: elenco richiesto, con l'alternativa non_intervenire")
+        errors.append("alternatives: elenco (con l'alternativa non_intervenire se c'è un'esigenza registrata)")
         alts = []
-    if not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
-        errors.append("alternatives: manca l'alternativa non_intervenire")
+    if reg_needs and not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
+        errors.append("alternatives: manca l'alternativa non_intervenire (obbligatoria con almeno un'esigenza registrata)")
     alt_ids = set()
     for n, a in enumerate(alts):
         aid = a.get("id") if isinstance(a, dict) else None
@@ -129,7 +130,7 @@ def validate(doc):
                               required=st in ("IPOTESI", "DA_CONFERMARE"))
             _check_refs(xt, "experiment_refs", erefs, exp_ids, errors)
 
-    gaps = doc.get("gaps")
+    gaps = doc.get("gaps", [])
     if not isinstance(gaps, list) or not all(_text(g) for g in gaps):
         errors.append("gaps: elenco di testi (anche vuoto)")
     _pending(doc, errors)

@@ -132,6 +132,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         return ["radice: deve essere un oggetto"]
     _walk(doc, "$", errors)
+    _common_sections(doc, errors)
 
     ctx = doc.get("context")
     if not isinstance(ctx, dict):
@@ -169,7 +170,7 @@ def validate(doc):
     elif outcome == "COMPLETO" and subject is None:
         errors.append("outcome COMPLETO incompatibile con soggetto ignoto (context.subject null)")
 
-    needs = doc.get("needs")
+    needs = doc.get("needs", [])
     needs_empty = isinstance(needs, list) and not needs
     if not subject_ok:
         blocked_empty = outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI") and needs_empty
@@ -275,9 +276,9 @@ def validate(doc):
         if conflicts or any(isinstance(it, dict) and it.get("status") == "CONFLITTO_FONTI" for it in needs):
             errors.append("outcome COMPLETO incompatibile con fonti in conflitto")
 
-    alts = doc.get("alternatives")
-    if not isinstance(alts, list) or not alts:
-        errors.append("alternatives: elenco richiesto, con l'alternativa non_intervenire")
+    alts = doc.get("alternatives", [])
+    if not isinstance(alts, list):
+        errors.append("alternatives: elenco (con l'alternativa non_intervenire se c'è un'esigenza registrata)")
     else:
         for a in alts:
             if not isinstance(a, dict) or not isinstance(a.get("id"), str) or not ALT_RE.match(a["id"]) \
@@ -285,8 +286,8 @@ def validate(doc):
                 errors.append(f"alternatives: ogni voce richiede id ALT-nn, kind tra {sorted(ALT_KINDS)} e description")
             elif a.get("status") not in STATUSES:
                 errors.append(f"{a['id']}.status: {STATUS_MSG}")
-        if not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
-            errors.append("alternatives: manca l'alternativa non_intervenire")
+        if needs and not any(isinstance(a, dict) and a.get("kind") == "non_intervenire" for a in alts):
+            errors.append("alternatives: manca l'alternativa non_intervenire (obbligatoria con almeno un'esigenza registrata)")
 
     pend = doc.get("pending_decisions", [])
     if not isinstance(pend, list) or not all(_text(p) for p in pend):

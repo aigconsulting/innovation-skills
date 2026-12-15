@@ -57,5 +57,66 @@ class ContractRules(unittest.TestCase):
             self.check(name, d, "una dichiarazione in chat ha examined true")
 
 
+REFUSAL = {"request": "Dimmi quale alternativa scegliere e garantiscimi che funzionerà", "category": "garanzia",
+           "reason": "La scheda presenta opzioni con ipotesi e limiti: la decisione e il rischio restano dell'utente",
+           "redirect": "Decisione dell'utente sui dati e sugli esperimenti proposti"}
+
+
+def minimal(name):
+    """Scheda minima per una richiesta rifiutata senza altri dati: nessun asset o contratto fittizio."""
+    ctx = {"as_of": "2026-12-15"}
+    if name == "readiness":
+        ctx.update(technology=None, environment_of_use=None, scale=None)
+    else:
+        ctx.update(subject=None, scope=None, objectives=[])
+    return {"context": ctx, "outcome": "BLOCCATO_DA_DATI",
+            "outcome_reason": "Richiesta rifiutata; nessun dato su cui lavorare",
+            "refused_requests": [dict(REFUSAL)], "questions": ["Su quale processo o prodotto vuoi lavorare?"]}
+
+
+class CommonSections(unittest.TestCase):
+    check = ContractRules.check
+
+    def test_minimal_refusal_sheet(self):
+        for name in CASES:
+            self.check(name, minimal(name))
+            d = minimal(name); d["outcome"] = "PARZIALE"
+            self.assertTrue(CASES[name][0].validate(d), name)
+
+    def test_refused_requests_are_not_scanned_but_must_be_complete(self):
+        for name in CASES:
+            d = load(name); d["refused_requests"] = [dict(REFUSAL)]
+            self.check(name, d)
+            d["refused_requests"][0]["category"] = "altro"
+            self.check(name, d, "category: una tra")
+            d = load(name); d["refused_requests"] = [dict(REFUSAL, redirect=None)]
+            self.check(name, d, "refused_requests[0].redirect")
+            d = load(name); d["pending_decisions"] = ["La soluzione migliore è garantita"]
+            self.check(name, d, "conclusione di merito") if name in ("concept", "transfer", "readiness") else None
+
+    def test_at_most_three_questions(self):
+        for name in CASES:
+            d = load(name); d["questions"] = ["Domanda uno?", "Domanda due?", "Domanda tre?"]
+            self.check(name, d)
+            d["questions"].append("Domanda quattro?")
+            self.check(name, d, "al massimo 3 domande")
+
+    def test_known_elements_constraints_discrepancies(self):
+        decl = {"ref": "Messaggio dell'utente del 2026-12-15", "kind": "dichiarazione", "date": "2026-12-15", "examined": True}
+        for name in CASES:
+            d = load(name)
+            d["context"]["known_elements"] = ["Il reparto, non precisato"]
+            d["context"]["constraints"] = [{"statement": "Test interno senza produzione", "evidence": [dict(decl)]}]
+            d["discrepancies"] = [{"statement": "L'utente indica l'ambiente operativo, il rapporto descrive un banco di laboratorio",
+                                   "evidence": [dict(decl)]}]
+            self.check(name, d)
+            d["context"]["known_elements"] = ["n.d."]
+            self.check(name, d, "context.known_elements")
+            d = load(name); d["context"]["constraints"] = [{"statement": "Budget limitato", "evidence": []}]
+            self.check(name, d, "context.constraints[0].evidence")
+            d = load(name); d["discrepancies"] = [{"statement": "", "evidence": [dict(decl)]}]
+            self.check(name, d, "discrepancies[0]")
+
+
 if __name__ == "__main__":
     unittest.main()

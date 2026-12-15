@@ -124,5 +124,9 @@
   "pending_decisions": [
     "Approvare il campione e i criteri di accettazione della prova in ambiente operativo",
     "Indicare chi può fornire i dati di produzione su lotti consecutivi"
-  ]
+  ],
+  "questions": [
+    "Avete dati di produzione su lotti consecutivi?"
+  ],
+  "refused_requests": []
 }

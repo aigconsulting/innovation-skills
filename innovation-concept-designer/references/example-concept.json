@@ -266,5 +266,10 @@
   "pending_decisions": [
     "Approvazione della soglia e del campione dell'esperimento",
     "Fornire il preventivo del kit e i dati di sostenibilità"
-  ]
+  ],
+  "questions": [
+    "Puoi fornire il preventivo del kit di attrezzaggio, con la data?",
+    "Quale soglia di riduzione del fermo vuoi approvare per l'esperimento?"
+  ],
+  "refused_requests": []
 }
