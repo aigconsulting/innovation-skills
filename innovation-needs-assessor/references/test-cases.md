@@ -1,6 +1,6 @@
 # Casi di prova (da eseguire con un agente)
 
-**Stato: eseguiti una volta con agente isolato, vedi [eval-results.md](eval-results.md).** Dati sintetici.
+**Stato: eseguiti con agente isolato (2026-12-10 e prova cieca del 2026-12-15) nella versione precedente; Scenario e Atteso poi corretti dove contraddicevano SKILL.md (tema 2). Esiti, temi e commit in [eval-results.md](eval-results.md); la versione corretta non è ancora stata riprovata.** Dati sintetici.
 
 | # | Scenario | Atteso |
 |---|---|---|

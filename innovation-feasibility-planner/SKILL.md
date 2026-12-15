@@ -56,4 +56,4 @@ Scheda come in [feasibility-template.md](references/feasibility-template.md), co
 - Nessuna decisione, transazione o azione esterna automatica. Distinguere analisi preliminare, proposte e verifiche effettive.
 
 ## Stato di maturità
-Pilota. Otto scenari nuovi sono stati eseguiti una volta con un agente isolato ([eval-results.md](references/eval-results.md)); i 10 casi di [test-cases.md](references/test-cases.md) non sono stati eseguiti. Il validatore controlla forma e coerenza, non la correttezza del giudizio né l'esistenza o il contenuto delle fonti.
+Pilota. Otto scenari nuovi (2026-12-10) e i 10 casi di [test-cases.md](references/test-cases.md) (prova cieca del 2026-12-15) sono stati eseguiti una volta con un agente isolato; esiti, correzioni e commit in [eval-results.md](references/eval-results.md). Le regole corrette non sono ancora state riprovate con un agente. Il validatore controlla forma e coerenza, non la correttezza del giudizio né l'esistenza o il contenuto delle fonti.

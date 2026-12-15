@@ -49,4 +49,4 @@ Scheda come in [readiness-template.md](references/readiness-template.md), con es
 - Nessuna decisione, transazione o azione esterna automatica. Distinguere analisi preliminare, proposte e verifiche effettive.
 
 ## Stato di maturità
-Pilota. I casi di [test-cases.md](references/test-cases.md) sono definiti e non ancora eseguiti con un agente. Il validatore controlla forma e coerenza, non la correttezza del giudizio tecnico.
+Pilota. I casi di [test-cases.md](references/test-cases.md) sono stati eseguiti con un agente isolato (2026-12-10 e prova cieca del 2026-12-15): esiti e correzioni in [eval-results.md](references/eval-results.md). Le regole corrette non sono ancora state riprovate con un agente. Il validatore controlla forma e coerenza, non la correttezza del giudizio tecnico.

@@ -22,3 +22,28 @@ Il validatore dà PASS su tutte le otto schede. In 4 schede l'agente ha dovuto c
 4. Scritti in SKILL (senza modifica del validatore): `summary` obbligatorio con `DA_CONFERMARE`, estratto incollato = `DICHIARATO` (scelta mia), parere riferito di terzi = `DA_CONFERMARE`, `NON_APPLICABILE` dichiarato non è verificato e va segnalato, `scope` `null` se non definito, rifiuto di nomi di brevetti/investitori.
 
 **Limiti.** Una esecuzione per scenario, un solo modello. Le regole nuove (punti 1-4) non sono state riprovate con un agente. Il validatore non può impedire che un estratto incollato sia segnato `VERIFICATO` con `examined` true né che `scope` ripeta il soggetto: restano affidati alla SKILL. 87 test.
+
+## Prima prova cieca sui casi della tabella (2026-12-15)
+
+**Metodo.** I 10 casi di [test-cases.md](test-cases.md), nella versione precedente alle correzioni, eseguiti una volta da un agente isolato su una copia del repository senza `tests/`, `test-cases.md` ed `eval-results.md`; valutazione a posteriori di un giudice esterno contro la colonna Atteso e SKILL.md. Una sola esecuzione, un solo modello: indicativa. Legenda «come atteso»: SÌ, SÌ\* (il messaggio non conteneva un dato che l'Atteso presuppone), NO† (l'Atteso contraddiceva SKILL.md), NO‡ (il validatore imponeva una forma diversa), NO (scelta dell'agente).
+
+Rivalidazione: le stesse schede, non modificate, passate ai validatori corretti; «dopo normalizzazione» vuol dire su una copia in cui sono stati solo rinominati o aggiunti meccanicamente i campi nuovi dello schema (nessun contenuto cambiato).
+
+| # | validatore 1° | come atteso | temi | commit | rivalidazione con i validatori corretti |
+|---|---|---|---|---|---|
+| 01 | PASS | NO† | 1, 5, 2 | ab43595, b2824f0, 7b555ae | FAIL: cifra con unità nel testo di `summary` |
+| 02 | PASS | NO† | 2, 10, esiti | 7b555ae, ab43595, c330b02 | FAIL: esito BLOCCATO_DA_DATI (mancano dati che l'utente può dare) |
+| 03 | PASS | SÌ | 10 | ab43595 | PASS |
+| 04 | PASS | NO† | 1, 5, 2 | ab43595, b2824f0, 7b555ae | FAIL: importi nel testo di `summary`, `reason`, `conflict_note`, `outcome_reason` |
+| 05 | PASS | SÌ | 3, 2 | b80136b, 7b555ae | PASS |
+| 06 | PASS | SÌ | — | — | PASS |
+| 07 | PASS | SÌ | 8 | 198af10 | PASS |
+| 08 | PASS | SÌ | — | — | PASS |
+| 09 | PASS | NO† | 2, esiti | 7b555ae, c330b02 | PASS (l'Atteso ora coincide) |
+| 10 | PASS | NO† | 1, 5, 8, 2 | ab43595, b2824f0, 198af10, 7b555ae | FAIL: cifre con unità nel testo di `summary` |
+
+**Temi** (numerazione del giudice): 1 testo incollato `VERIFICATO`, regola unica nel contratto; 2 colonna Atteso allineata a SKILL.md; 3 affermazioni di terzi e quantità a parole; 4 validatori troppo rigidi; 5 validatori troppo permissivi (cifre nei testi, CONFLITTO_FONTI, COMPLETO); 6 schema di technology-readiness; 7 maturità in transfer-strategist; 8 richieste rifiutate, domande, noto, vincoli, discrepanze; 9 origine delle alternative e collegamenti agli esperimenti; 10 convenzione della dichiarazione, soggetti generici, riferimenti; «esiti» precedenza comune degli esiti. Modulo comune dei validatori: 3f75f5e.
+
+**Superato.** La scelta del 2026-12-10 «estratto incollato = `DICHIARATO`» (punto 4 dei difetti corretti sopra) è sostituita dalla regola comune del contratto (tema 1): il testo incollato o allegato, esaminato e datato, è `VERIFICATO` per ciò che dice.
+
+**Limiti.** Le regole nuove non sono ancora state riprovate con un agente. Alcuni difetti dell'agente restano non rilevabili dal validatore (per esempio un criterio `IPOTESI` o `DICHIARATO` senza dato dell'utente collegato formalmente a un esperimento che dichiara di provarlo, o una maturità `MANCANTE` quando l'utente ha riferito uno stadio): restano affidati a SKILL.md.

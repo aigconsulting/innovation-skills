@@ -61,4 +61,4 @@ Scheda come in [transfer-template.md](references/transfer-template.md), con esem
 - Per criteri di un bando usare i cataloghi funding.
 
 ## Stato di maturità
-Pilota. I 10 casi di [test-cases.md](references/test-cases.md) non sono ancora stati eseguiti con un agente isolato. Il validatore controlla forma e coerenza, non la correttezza del giudizio né l'esistenza o il contenuto delle fonti.
+Pilota. I 10 casi di [test-cases.md](references/test-cases.md) sono stati eseguiti una volta con un agente isolato (prova cieca del 2026-12-15); esiti, correzioni e commit in [eval-results.md](references/eval-results.md). Le regole corrette non sono ancora state riprovate con un agente. Il validatore controlla forma e coerenza, non la correttezza del giudizio né l'esistenza o il contenuto delle fonti.

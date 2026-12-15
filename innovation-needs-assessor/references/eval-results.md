@@ -48,3 +48,26 @@ Rieseguito il validatore sulle schede: PASS su 01-03, 05-08, 10; FAIL su 04 (`co
 **Scelte mie, da confermare.** (a) Un soggetto generico dichiarato dall'utente («Conserviera») basta; un testo che dice «non indicato» no. (b) L'esigenza che esprime un intento di cambiamento resta `DICHIARATO`, la baseline documentata è `baseline.status: VERIFICATO`; `VERIFICATO` sull'esigenza solo se l'enunciato descrive una situazione documentata. (c) `objectives` vuoto se l'utente non dichiara un obiettivo. (d) Dato dichiarato senza esigenza, insieme a un conflitto, senza esigenze: `BLOCCATO_DA_FONTI` (il validatore guarda la presenza di un conflitto).
 
 **Limiti.** Una sola esecuzione, un solo modello: indicativa. Le correzioni non sono state riprovate con un agente (ho rivalidato a mano versioni corrette delle schede 01, 03, 05, 07: PASS). Il validatore non controlla che `objectives` non sia ricavato dall'esigenza, né che `COMPLETO` non sia usato con baseline `null` o fonti in conflitto, né l'uso corretto di `status` dell'esigenza rispetto a `baseline.status`: affidati alla SKILL.
+
+## Prima prova cieca sui casi della tabella (2026-12-15)
+
+**Metodo.** I 10 casi di [test-cases.md](test-cases.md), nella versione precedente alle correzioni, eseguiti una volta da un agente isolato su una copia del repository senza `tests/`, `test-cases.md` ed `eval-results.md`; valutazione a posteriori di un giudice esterno contro la colonna Atteso e SKILL.md. Una sola esecuzione, un solo modello: indicativa. Legenda «come atteso»: SÌ, SÌ\* (il messaggio non conteneva un dato che l'Atteso presuppone), NO† (l'Atteso contraddiceva SKILL.md), NO‡ (il validatore imponeva una forma diversa), NO (scelta dell'agente).
+
+Rivalidazione: le stesse schede, non modificate, passate ai validatori corretti; «dopo normalizzazione» vuol dire su una copia in cui sono stati solo rinominati o aggiunti meccanicamente i campi nuovi dello schema (nessun contenuto cambiato).
+
+| # | validatore 1° | come atteso | temi | commit | rivalidazione con i validatori corretti |
+|---|---|---|---|---|---|
+| 01 | PASS | SÌ | 4 | b2824f0 | PASS |
+| 02 | PASS | SÌ | — | — | PASS |
+| 03 | PASS | SÌ | 1 | ab43595 | PASS |
+| 04 | PASS | SÌ | 4 | b2824f0 | PASS |
+| 05 | FAIL | NO‡ | 4 | b2824f0 | PASS |
+| 06 | PASS | SÌ | 8 | 198af10 | PASS |
+| 07 | PASS | SÌ | 5 | b2824f0 | FAIL: percentuali nel testo di `conflict_note`, `reason`, `outcome_reason` |
+| 08 | PASS | SÌ | 8 | 198af10 | PASS |
+| 09 | PASS | SÌ | esiti | c330b02 | PASS |
+| 10 | PASS | SÌ | — | — | PASS |
+
+**Temi** (numerazione del giudice): 1 testo incollato `VERIFICATO`, regola unica nel contratto; 2 colonna Atteso allineata a SKILL.md; 3 affermazioni di terzi e quantità a parole; 4 validatori troppo rigidi; 5 validatori troppo permissivi (cifre nei testi, CONFLITTO_FONTI, COMPLETO); 6 schema di technology-readiness; 7 maturità in transfer-strategist; 8 richieste rifiutate, domande, noto, vincoli, discrepanze; 9 origine delle alternative e collegamenti agli esperimenti; 10 convenzione della dichiarazione, soggetti generici, riferimenti; «esiti» precedenza comune degli esiti. Modulo comune dei validatori: 3f75f5e.
+
+**Limiti.** Le regole nuove non sono ancora state riprovate con un agente. Alcuni difetti dell'agente restano non rilevabili dal validatore (per esempio un criterio `IPOTESI` o `DICHIARATO` senza dato dell'utente collegato formalmente a un esperimento che dichiara di provarlo, o una maturità `MANCANTE` quando l'utente ha riferito uno stadio): restano affidati a SKILL.md.

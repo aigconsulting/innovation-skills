@@ -17,4 +17,4 @@ Dati sintetici. Messaggi utente inventati.
 
 | Riga | Valore |
 |---|---|
-| Stato | primi 8 scenari nuovi eseguiti una volta con agente isolato, vedi [eval-results.md](eval-results.md); i 10 casi di questa tabella restano non eseguiti |
+| Stato | eseguiti una volta con agente isolato (prova cieca del 2026-12-15) nella versione precedente; Scenario e Atteso poi corretti dove contraddicevano SKILL.md (tema 2). Esiti, temi e commit in [eval-results.md](eval-results.md); la versione corretta non è ancora stata riprovata |
