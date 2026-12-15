@@ -24,8 +24,12 @@
     "gaps": [],
     "maturity": {
       "status": "DICHIARATO",
-      "level_label": "Prototipo validato in laboratorio",
-      "scale": "Scala di maturità da confermare con innovation-technology-readiness",
+      "level_label": null,
+      "declared_stage": "Prototipo validato in laboratorio (stadio riferito dall'utente, senza scala)",
+      "scale_name": null,
+      "scale_version": null,
+      "scale_source": null,
+      "readiness_ref": null,
       "evidence": [
         {
           "ref": "Messaggio dell'utente del 2026-03-02 (dato sintetico)",
@@ -34,7 +38,7 @@
           "examined": true
         }
       ],
-      "reason": "Livello riferito dall'utente, non verificato con una prova esaminata"
+      "reason": "Stadio riferito dall'utente senza scala né prova esaminata: nessun livello; l'attribuzione si fa con innovation-technology-readiness"
     }
   },
   "needs": [

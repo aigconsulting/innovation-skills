@@ -27,7 +27,9 @@ def complete():
     """Scheda COMPLETO valida: tecnologia, maturità e fabbisogni noti, modalità senza dati aperti."""
     d = sample()
     d["outcome"] = "COMPLETO"; d.pop("outcome_reason")
-    d["technology"]["maturity"].update(status="VERIFICATO", evidence=[proof("Rapporto di prova demo")], reason=None)
+    d["technology"]["maturity"].update(status="DICHIARATO", level_label="TRL 5", declared_stage=None,
+                                       scale_name="Scala TRL indicata nel rapporto demo", scale_version=None, scale_source=None,
+                                       evidence=[proof("Rapporto di prova demo")], reason="Livello riportato dal rapporto di prova")
     d["needs"][0].update(status="VERIFICATO", evidence=[proof("Documento fabbisogni demo")])
     for o in d["options"]:
         o.update(status="DICHIARATO", summary=f"Sintesi {o['mode']}", reason=None, gaps=["Documento che confermi la dichiarazione"], prerequisites=[],
@@ -97,15 +99,33 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "FAB-01.origin")
 
     def test_maturity_level_needs_scale_and_proof(self):
-        d = sample(); d["technology"]["maturity"]["scale"] = None
+        d = complete(); d["technology"]["maturity"]["scale_name"] = None
         self.bad(d, "richiede la scala")
-        d = sample(); d["technology"]["maturity"].update(status="IPOTESI")
+        d = complete(); d["technology"]["maturity"].update(status="IPOTESI")
         self.bad(d, "un livello solo con stato VERIFICATO")
-        d = sample(); d["technology"]["maturity"].update(status="VERIFICATO")
-        self.bad(d, "VERIFICATO richiede")
-        d = sample(); d["technology"]["maturity"].update(status="MANCANTE", level_label=None, scale=None, evidence=[], reason="Nessun dato")
+        d = sample(); d["technology"]["maturity"].update(status="MANCANTE", declared_stage=None, evidence=[], reason="Nessun dato")
         d["technology"]["gaps"] = ["Prova di maturità"]
         self.assertEqual(validate(d), [])
+
+    # Tema 7 e tema 2 (TS 02): livello riportato = DICHIARATO; VERIFICATO solo con scheda TR; stadio senza scala
+    def test_reported_level_is_declared_verified_needs_readiness_sheet(self):
+        d = complete(); m = d["technology"]["maturity"]
+        m["status"] = "VERIFICATO"
+        self.bad(d, "VERIFICATO solo con livello, scala completa")
+        m.update(scale_name="Scala TRL dell'organizzazione demo", scale_version="2.0", scale_source="Documento interno demo")
+        self.bad(d, "readiness_ref")
+        m["readiness_ref"] = "Scheda innovation-technology-readiness del 2026-03-01, TRL-01"
+        self.assertEqual(validate(d), [])
+        m["scale"] = "Scala TRL"
+        self.bad(d, "sostituito da scale_name")
+
+    def test_declared_stage_without_scale(self):
+        d = sample(); m = d["technology"]["maturity"]
+        self.assertIsNone(m["level_label"]); self.assertEqual(m["status"], "DICHIARATO")
+        m["declared_stage"] = None
+        self.bad(d, "lo stadio riferito in declared_stage")
+        d = sample(); d["technology"]["maturity"]["status"] = "MANCANTE"
+        self.bad(d, "MANCANTE solo senza alcuna informazione")
 
     def test_conflitto_fonti_two_distinct_documents(self):
         d = sample(); o = opt(d, "acquisto")
@@ -263,7 +283,7 @@ class ValidateTransfer(unittest.TestCase):
         self.bad(d, "soggetto ignoto")
         d = complete(); d["technology"]["maturity"].update(status="DICHIARATO", evidence=[proof("Messaggio", kind="dichiarazione")])
         self.assertEqual(validate(d), [])
-        d["technology"]["maturity"].update(level_label=None, scale=None, status="MANCANTE", evidence=[], reason="Nessun dato")
+        d["technology"]["maturity"].update(level_label=None, scale_name=None, status="MANCANTE", evidence=[], reason="Nessun dato")
         self.bad(d, "maturità assente")
         d = complete(); d["needs"][0]["status"] = "DA_CONFERMARE"
         self.bad(d, "fabbisogni assenti o non VERIFICATO/DICHIARATO")

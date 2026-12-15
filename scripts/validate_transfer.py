@@ -54,6 +54,50 @@ EXTRA_TEXT_RES = [re.compile(p, re.IGNORECASE) for p in (
 CONTACT_RE = re.compile(r"[\w.+-]+@[\w-]+\.\w+|https?://|www\.|\+?\d[\d\s/.-]{7,}\d", re.IGNORECASE)
 
 
+def _maturity(mat, errors):
+    """Maturità in TS (tema 7): la skill non assegna livelli.
+
+    - livello (level_label) solo con scala (oggetto name, version, source) e stato VERIFICATO o DICHIARATO;
+    - un livello riportato da un documento o dall'utente è DICHIARATO; VERIFICATO solo con scala completa
+      (nome, versione, fonte) e readiness_ref, il riferimento a una scheda innovation-technology-readiness
+      che ha assegnato il livello;
+    - senza scala, uno stadio riferito («prototipo») va in declared_stage con stato DICHIARATO e level_label
+      e scale null; MANCANTE solo senza alcuna informazione."""
+    tag = "technology.maturity"
+    status = mat.get("status")
+    valid_ev, proofs = _evidence(tag, mat.get("evidence", []), errors)
+    _common_status(tag, status, valid_ev, proofs, mat.get("conflict_note"), errors, SLOT_STATUSES)
+    _null_or_text(tag, mat, ("level_label", "declared_stage", "reason", "readiness_ref"), errors)
+    level, stage = mat.get("level_label"), mat.get("declared_stage")
+    if "scale" in mat:
+        errors.append(f"{tag}.scale: sostituito da scale_name, scale_version, scale_source (testo o null)")
+    _null_or_text(tag, mat, ("scale_name", "scale_version", "scale_source"), errors)
+    has_scale = _text(mat.get("scale_name"))
+    scale_ok = all(_text(mat.get(f)) for f in ("scale_name", "scale_version", "scale_source"))
+    if level is not None:
+        if not has_scale:
+            errors.append(f"{tag}.scale_name: un livello di maturità richiede la scala (almeno il nome; nome, versione e fonte per VERIFICATO)")
+        if status not in ("VERIFICATO", "DICHIARATO"):
+            errors.append(f"{tag}.level_label: un livello solo con stato VERIFICATO (scheda di innovation-technology-readiness) o DICHIARATO (riportato da un documento o dall'utente)")
+    elif any(mat.get(f) is not None for f in ("scale_name", "scale_version", "scale_source")):
+        errors.append(f"{tag}.scale_name: senza livello la scala è null")
+    if status == "VERIFICATO":
+        if level is None or not scale_ok or not _text(mat.get("readiness_ref")):
+            errors.append(f"{tag}: VERIFICATO solo con livello, scala completa (nome, versione, fonte) e readiness_ref verso una scheda innovation-technology-readiness che ha assegnato il livello; un livello riportato da un documento è DICHIARATO")
+    elif mat.get("readiness_ref") is not None and status != "DICHIARATO":
+        errors.append(f"{tag}.readiness_ref: ammesso con VERIFICATO o DICHIARATO")
+    if status in ("DICHIARATO", "DA_CONFERMARE", "IPOTESI") and level is None and not _text(stage):
+        errors.append(f"{tag}: con stato {status} serve il livello (con la scala) oppure lo stadio riferito in declared_stage")
+    if status == "MANCANTE" and (stage is not None or level is not None or valid_ev):
+        errors.append(f"{tag}: MANCANTE solo senza alcuna informazione (con uno stadio riferito: DICHIARATO con declared_stage)")
+    if status in ("MANCANTE", "NON_VERIFICABILE", "NON_APPLICABILE", "CONFLITTO_FONTI", "DA_CONFERMARE", "IPOTESI") \
+            and not _text(mat.get("reason")):
+        errors.append(f"{tag}.reason: motivo richiesto con stato {status}")
+    if status in ("NON_VERIFICABILE", "NON_APPLICABILE") and not valid_ev:
+        errors.append(f"{tag}: {status} richiede il riferimento (documento citato o dichiarazione)")
+    return status
+
+
 def _profiles(profiles, opt_ids, seen, errors):
     if not isinstance(profiles, list):
         errors.append("partner_profiles: elenco (anche vuoto)")
@@ -122,15 +166,8 @@ def validate(doc):
         if not isinstance(mat, dict):
             errors.append("technology.maturity: oggetto oppure null se non fornita")
         else:
-            mat_st, mev, _ = _slot("technology.maturity", mat, "level_label", errors, SLOT_STATUSES)
-            _null_or_text("technology.maturity", mat, ("scale",), errors)
-            if mat.get("level_label") is not None and mat.get("scale") is None:
-                errors.append("technology.maturity.scale: un livello di maturità richiede la scala (nome e versione)")
-            if mat.get("level_label") is None and mat.get("scale") is not None:
-                errors.append("technology.maturity.scale: senza livello la scala è null")
-            if mat.get("level_label") is not None and mat_st not in ("VERIFICATO", "DICHIARATO"):
-                errors.append("technology.maturity.level_label: un livello solo con stato VERIFICATO (prova esaminata e datata) o DICHIARATO (riferimento); per assegnarlo usare innovation-technology-readiness")
-            if any(e.get("examined") is False for e in mev):
+            mat_st = _maturity(mat, errors)
+            if any(isinstance(e, dict) and e.get("examined") is False for e in mat.get("evidence") or []):
                 flags["unexamined"] = True
 
     # fabbisogni
@@ -233,7 +270,8 @@ def validate(doc):
             errors.append("outcome COMPLETO incompatibile con soggetto ignoto (context.subject null)")
         if tech_st != "VERIFICATO":
             errors.append("outcome COMPLETO richiede la tecnologia VERIFICATO (descrizione da un testo esaminato e datato: i fatti richiedono VERIFICATO)")
-        if mat_st not in ("VERIFICATO", "DICHIARATO") or not isinstance(mat, dict) or mat.get("level_label") is None:
+        if mat_st not in ("VERIFICATO", "DICHIARATO") or not isinstance(mat, dict) or mat.get("level_label") is None \
+                or not _text(mat.get("scale_name")):
             errors.append("outcome COMPLETO incompatibile con maturità assente o senza livello VERIFICATO/DICHIARATO")
         if not need_st or any(s not in ("VERIFICATO", "DICHIARATO") for s in need_st):
             errors.append("outcome COMPLETO incompatibile con fabbisogni assenti o non VERIFICATO/DICHIARATO")

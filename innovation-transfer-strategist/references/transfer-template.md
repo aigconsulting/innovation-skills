@@ -4,7 +4,7 @@ JSON validabile, dalla radice del repository, con `python3 scripts/validate_tran
 
 1. **Contesto**: soggetto (o `null`), perimetro (o `null`), data, obiettivi dichiarati.
 2. **Esito**: `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI` o `BLOCCATO_DA_FONTI`, con il motivo in una riga (`outcome_reason`, obbligatorio se non `COMPLETO`).
-3. **Tecnologia e maturità**: descrizione, stato, evidenze (riferimento, tipo, data, esaminata sì/no), livello di maturità con scala solo se `VERIFICATO` o `DICHIARATO`, lacune.
+3. **Tecnologia e maturità**: descrizione, stato, evidenze (riferimento, tipo, data, esaminata sì/no), maturità: livello con scala (`scale_name`, `scale_version`, `scale_source`) `DICHIARATO` se riportato da un documento o dall'utente, `VERIFICATO` solo con una scheda di innovation-technology-readiness (`readiness_ref`); stadio senza scala in `declared_stage` (`DICHIARATO`); lacune.
 4. **Fabbisogni** (`FAB-nn`): enunciato, origine (dichiarata o da documento), stato, evidenze.
 5. **Modalità** (sempre cinque: sviluppo interno, acquisto, collaborazione, licenza, non intervenire): per ciascuna `OPT-nn`, stato, sintesi, evidenze, dati quantitativi (`FIG-nn`), rischi (`RSK-nn`), prerequisiti (`PRE-nn`), ipotesi (`IPO-nn`), lacune, categorie di fonte da consultare. Nessuna scelta, punteggio o ranking.
 6. **Verifiche proposte** (`VER-nn`, `PROPOSTA`): metodo, campione, baseline, criterio proposto, prerequisiti o ipotesi collegati. Nessun risultato.
