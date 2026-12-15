@@ -298,5 +298,31 @@ class ValidateTransfer(unittest.TestCase):
         self.assertEqual(validate(d), [])
 
 
+    # Tema 3: disponibilità riferita da terzi: testo DICHIARATO, prerequisito DA_CONFERMARE con verifica
+    def test_third_party_exclusivity(self):
+        d = sample(); o = opt(d, "licenza")
+        tp = {"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02",
+              "examined": True, "third_party": "responsabile R&S"}
+        o.update(status="DICHIARATO", summary="Il responsabile R&S riferisce che il fornitore offrirebbe l'esclusiva",
+                 reason=None, evidence=[tp],
+                 prerequisites=[{"id": "PRE-09", "statement": "Il fornitore concede l'esclusiva", "origin": "dichiarata_dall_utente",
+                                 "status": "DA_CONFERMARE", "evidence": [tp], "verification_refs": ["VER-01"]}])
+        self.assertEqual(validate(d), [])
+        o["prerequisites"][0]["status"] = "VERIFICATO"
+        self.bad(d, "VERIFICATO richiede una fonte esaminata")
+        o["prerequisites"][0]["status"] = "DA_CONFERMARE"
+        o["figures"] = [{"id": "FIG-09", "description": "Canone dell'esclusiva secondo il responsabile R&S", "status": "DICHIARATO",
+                         "value": 10000, "unit": "euro/anno", "source": "Responsabile R&S", "date": "2026-03-02",
+                         "reason": None, "evidence": [tp]}]
+        self.bad(d, "non diventa una cifra")
+
+    def test_threshold_needs_source(self):
+        d = sample(); d["verification_activities"][0]["acceptance_criteria"] = {
+            "text": "Competenze sufficienti", "metric": "Persone formate", "threshold": 2, "unit": "persone", "status": "PROPOSTA"}
+        self.bad(d, "threshold_source")
+        d["verification_activities"][0]["acceptance_criteria"]["threshold_source"] = "Messaggio dell'utente del 2026-03-02"
+        self.assertEqual(validate(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()

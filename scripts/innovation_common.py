@@ -160,9 +160,21 @@ def _evidence(tag, evidence, errors, kinds=None):
             errors.append(f"{tag}.evidence: una dichiarazione in chat ha examined true (letta in chat) e la data del messaggio (AAAA-MM-GG); non è mai una prova")
         if e.get("value") is not None and not _num(e.get("value")):
             errors.append(f"{tag}.evidence: value numero oppure null")
+        if e.get("third_party") is not None and (e.get("kind") != "dichiarazione" or not _text(e.get("third_party"))):
+            errors.append(f"{tag}.evidence.third_party: solo per una dichiarazione riferita dall'utente per conto di un terzo (ruolo del terzo, testo)")
         valid.append(e)
     proofs = [e for e in valid if e["kind"] != "dichiarazione" and e.get("examined") is True and _iso(e.get("date"))]
     return valid, proofs
+
+
+VERBAL_RE = re.compile(
+    r"(?<!\w)(?:dimezz\w*|raddopp\w*|triplic\w*|quadruplic\w*|(?:la|della|alla|una)\s+metà|un\s+terzo|un\s+quarto)(?!\w)",
+    re.IGNORECASE)
+
+
+def _third_party_only(valid_ev):
+    """Vero se le evidenze sono solo dichiarazioni di terzi riferite dall'utente."""
+    return bool(valid_ev) and all(e["kind"] == "dichiarazione" and _text(e.get("third_party")) for e in valid_ev)
 
 
 def _documentary(valid_ev):
@@ -253,6 +265,10 @@ def _figure(tag, f, errors):
                 errors.append(f"{tag}: un valore riferito richiede source (la fonte citata)")
         elif not (_text(f.get("unit")) and _text(f.get("source")) and _iso(f.get("date"))):
             errors.append(f"{tag}: un valore richiede unit, source e date (unit e date possono essere null solo con stato DICHIARATO e fonte citata non esaminata, examined false)")
+        if _third_party_only(valid_ev):
+            errors.append(f"{tag}.value: un'affermazione di terzi riferita dall'utente non diventa una cifra: resta testo DICHIARATO o un'ipotesi con verifica (value null)")
+        if not proofs and any(isinstance(f.get(k), str) and VERBAL_RE.search(f[k]) for k in ("description", "source", "reason")):
+            errors.append(f"{tag}.value: una quantità espressa a parole («dimezziamo») non si converte in cifra: resta nel testo dell'ipotesi (value null)")
         if val == 0 and not proofs:
             errors.append(f"{tag}.value: 0 ammesso solo come misura con fonte esaminata e datata; un dato mancante è null")
     return status
@@ -294,11 +310,16 @@ def _criterion(tag, c, errors):
     if c.get("text") is None and c.get("metric") is None and c.get("threshold") is None:
         errors.append(f"{tag}: criterio vuoto (usare null per l'intero criterio)")
     th = c.get("threshold")
+    _null_or_text(tag, c, ("threshold_source",), errors)
     if th is not None:
         if not _num(th):
             errors.append(f"{tag}.threshold: numero oppure null")
         elif not _text(c.get("unit")):
             errors.append(f"{tag}.unit: una soglia richiede l'unità")
+        if c.get("status") == "PROPOSTA" and not _text(c.get("threshold_source")):
+            errors.append(f"{tag}.threshold_source: una soglia proposta richiede il riferimento dell'utente che la fissa (messaggio o documento); senza, threshold resta null (mai da cifre a parole o da affermazioni di terzi)")
+        elif isinstance(c.get("threshold_source"), str) and VERBAL_RE.search(c["threshold_source"]):
+            errors.append(f"{tag}.threshold_source: una quantità espressa a parole non fissa una soglia")
     if c.get("status") not in VER_STATUSES:
         errors.append(f"{tag}.status: un criterio è {' o '.join(VER_STATUSES)} (mai un fatto)")
     _approval(tag, c, errors)
@@ -342,6 +363,8 @@ def _items(items, label, kind, seen, errors, statuses_out, ver_ids=None, flags=N
         if any(e.get("examined") is False for e in valid_ev) and flags is not None:
             flags["unexamined"] = True
         _null_or_text(tag, it, ("mitigation_proposal",), errors)
+        if kind == "ipo" and status == "DICHIARATO":
+            errors.append(f"{tag}.status: un'ipotesi o un effetto atteso riferiti dall'utente o da terzi sono IPOTESI (o DA_CONFERMARE) con verifica, non DICHIARATO")
         if needs_ver:
             refs = it.get("verification_refs")
             if status in ("IPOTESI", "DA_CONFERMARE") and (not isinstance(refs, list) or not refs):
@@ -597,6 +620,8 @@ __all__ = [
     "_check_refs",
     "_partial_date",
     "_evidence",
+    "VERBAL_RE",
+    "_third_party_only",
     "_documentary",
     "_approval",
     "_common_status",

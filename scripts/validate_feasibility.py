@@ -83,6 +83,8 @@ def _items(dim, key, kind, prefix, seen, ver_ids, errors, statuses_out):
                 and status in ("DICHIARATO", "IPOTESI", "DA_CONFERMARE") and not valid_ev:
             errors.append(f"{tag}.evidence: elemento dichiarato dall'utente senza il riferimento alla dichiarazione")
         _null_or_text(tag, it, ("mitigation_proposal",), errors)
+        if kind == "ipo" and status == "DICHIARATO":
+            errors.append(f"{tag}.status: un'ipotesi o un effetto atteso riferiti dall'utente o da terzi sono IPOTESI (o DA_CONFERMARE) con verifica, non DICHIARATO")
         if kind == "ipo":
             refs = it.get("verification_refs")
             if status in ("IPOTESI", "DA_CONFERMARE"):

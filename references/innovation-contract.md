@@ -29,6 +29,11 @@ Ogni evidenza ha `ref`, `kind`, `date`, `examined` (vero se la skill ne ha letto
 - Una stima scritta in un documento esaminato è `VERIFICATO` come stima: la descrizione dice «stima», non la presenta come costo o misura a consuntivo.
 - `CONFLITTO_FONTI` solo con almeno due fonti documentali distinte ed esaminate, `conflict_note` e valore `null` (i valori stanno in `evidence[].value`); se le fonti sono solo citate: `DA_CONFERMARE` con le cifre in `evidence[].value` (`examined` false).
 
+## Affermazioni di terzi e quantità a parole
+- Un'affermazione di un terzo riferita dall'utente («il capoturno dice…», «il reparto IT dice…», «il fornitore è pronto a…») è evidenza `dichiarazione` con `third_party` (il ruolo del terzo, mai un nome di persona), `examined` true e data del messaggio. Si registra come **testo** `DICHIARATO` (ciò che è stato detto) e, se afferma un effetto, una disponibilità o una prestazione, come `IPOTESI` (o prerequisito `DA_CONFERMARE`) con verifica proposta. Mai `VERIFICATO`, mai una cifra (`value` resta `null`), mai una soglia o un requisito.
+- Una quantità espressa a parole («dimezziamo», «costi contenuti», «semplice») non si converte in cifra né in soglia: resta nel testo dell'ipotesi. Una soglia proposta (`threshold`) richiede `threshold_source`, il riferimento al messaggio o al documento dell'utente che fissa il numero; senza, `threshold` resta `null` finché l'utente non la approva.
+- Un'ipotesi o un effetto atteso riferiti dall'utente («non siamo sicuri che…», «con il carrello dimezziamo») sono `IPOTESI` (o `DA_CONFERMARE`) con origine `dichiarata_dall_utente` e verifica collegata, non `DICHIARATO`; `DICHIARATO` vale per i fatti e le scelte riferiti.
+
 ## Date e dati assenti
 - Date `AAAA-MM-GG`. `AAAA-MM` o `AAAA` solo per una fonte citata e non esaminata (`examined` false) e per cifre non `VERIFICATO` che la riportano, se è la data detta dall'utente: non si completa il giorno. Nessuna data calcolata.
 - Un dato non fornito è `null` con motivo (`reason`), mai un segnaposto («non indicato», «n.d.», «TBD», «da definire») né `0`; lo zero è ammesso solo come misura da una fonte esaminata e datata. Un segnaposto è rifiutato solo se è l'intero valore del campo: una frase descrittiva è ammessa.

@@ -412,5 +412,21 @@ class ValidateFeasibility(unittest.TestCase):
         self.bad(a, "mancano dati che l'utente può dare")
 
 
+    # Tema 3: parere riferito di terzi: testo DICHIARATO, ipotesi con verifica, nessuna cifra
+    def test_third_party_opinion(self):
+        a = sample(); d = dim(a, "organizzativa")
+        tp = {"ref": "Messaggio dell'utente del 2026-02-20", "kind": "dichiarazione", "date": "2026-02-20",
+              "examined": True, "third_party": "reparto IT"}
+        d["evidence"] = [tp]
+        d["summary"] = "Il reparto IT, secondo l'utente, ritiene semplice l'integrazione col gestionale"
+        self.assertEqual(validate(a), [])
+        d["figures"] = [{"id": "FIG-09", "description": "Giorni di integrazione secondo il reparto IT", "status": "DICHIARATO",
+                         "value": 5, "unit": "giorni", "source": "Reparto IT", "date": "2026-02-20", "reason": None, "evidence": [tp]}]
+        self.bad(a, "non diventa una cifra")
+        d["figures"] = []
+        d["hypotheses"][0].update(origin="dichiarata_dall_utente", status="DICHIARATO", evidence=[tp])
+        self.bad(a, "non DICHIARATO")
+
+
 if __name__ == "__main__":
     unittest.main()

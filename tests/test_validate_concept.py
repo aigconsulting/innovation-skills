@@ -144,6 +144,8 @@ class ValidateConcept(unittest.TestCase):
         d = sample(); d["requirements"][0]["acceptance_criteria"].update(threshold=30)
         self.bad(d, "richiede l'unità")
         d["requirements"][0]["acceptance_criteria"].update(unit="% di riduzione")
+        self.bad(d, "threshold_source")
+        d["requirements"][0]["acceptance_criteria"].update(threshold_source="Messaggio dell'utente del 2026-03-02")
         self.assertEqual(validate(d), [])
 
     def test_criterion_is_proposal(self):
@@ -277,6 +279,43 @@ class ValidateConcept(unittest.TestCase):
         d = complete(); d["figures"][0]["status"] = "DICHIARATO"
         d["figures"][0]["evidence"] = [proof("Messaggio utente 2026-03-02", "2026-03-02", kind="dichiarazione")]
         self.bad(d, "richiede cifre VERIFICATO")
+
+
+    # Tema 3: affermazioni di terzi e cifre a parole non diventano cifre né soglie
+    def third_party(self):
+        return {"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02",
+                "examined": True, "third_party": "capoturno"}
+
+    def test_third_party_claim_is_not_a_figure(self):
+        d = sample(); f = d["figures"][1]
+        f.update(description="Riduzione dei tempi secondo il capoturno", status="DICHIARATO", value=50, unit="%",
+                 source="Capoturno, riferito dall'utente", date="2026-03-02", reason=None, evidence=[self.third_party()])
+        self.bad(d, "un'affermazione di terzi riferita dall'utente non diventa una cifra")
+        f.update(value=None, unit=None, reason="Effetto riferito a parole dal capoturno, non misurato")
+        self.assertEqual(validate(d), [])
+        f["evidence"][0]["third_party"] = ""
+        self.bad(d, "third_party")
+
+    def test_verbal_quantity_is_not_a_figure(self):
+        d = sample(); f = d["figures"][1]
+        f.update(description="Dimezzamento dei tempi con il carrello", status="DICHIARATO", value=50, unit="%",
+                 source="Messaggio dell'utente", date="2026-03-02", reason=None,
+                 evidence=[{"ref": "Messaggio dell'utente del 2026-03-02", "kind": "dichiarazione", "date": "2026-03-02", "examined": True}])
+        self.bad(d, "espressa a parole")
+
+    def test_threshold_from_verbal_claim_rejected(self):
+        d = sample(); c = d["experiments"][0]["acceptance_criteria"]
+        c.update(threshold=50, unit="%", threshold_source="Il capoturno dice che dimezziamo i tempi")
+        self.bad(d, "una quantità espressa a parole non fissa una soglia")
+        c.update(threshold=None, unit=None, threshold_source=None)
+        self.assertEqual(validate(d), [])
+
+    def test_user_hypothesis_is_ipotesi_not_dichiarato(self):
+        d = sample(); h = d["hypotheses"][0]
+        h.update(origin="dichiarata_dall_utente", status="DICHIARATO", evidence=[self.third_party()])
+        self.bad(d, "sono IPOTESI (o DA_CONFERMARE) con verifica, non DICHIARATO")
+        h["status"] = "IPOTESI"
+        self.assertEqual(validate(d), [])
 
 
 if __name__ == "__main__":
