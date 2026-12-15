@@ -72,10 +72,13 @@
           "kind": "prova",
           "date": "2026-02-10",
           "examined": true,
-          "descriptor": "Validazione in ambiente rilevante: 2.000 campioni rappresentativi, falsi scarti e difetti non rilevati misurati",
+          "descriptor": "Validazione in ambiente rilevante: falsi scarti e difetti non rilevati misurati su campioni rappresentativi",
           "levels": [
             5
-          ]
+          ],
+          "sample_size": 2000,
+          "sample_unit": "campioni rappresentativi",
+          "test_environment": "Banco di prova che riproduce la linea di confezionamento (ambiente rilevante)"
         },
         {
           "ref": "Messaggio dell'utente del 2026-03-01: il fornitore dichiara il livello 6 (dato sintetico)",
@@ -117,5 +120,9 @@
         "Elenco dei requisiti applicabili da verificare con un esperto"
       ]
     }
+  ],
+  "pending_decisions": [
+    "Approvare il campione e i criteri di accettazione della prova in ambiente operativo",
+    "Indicare chi può fornire i dati di produzione su lotti consecutivi"
   ]
 }
